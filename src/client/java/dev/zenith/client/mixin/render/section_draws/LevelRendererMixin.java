@@ -36,7 +36,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * - layers without geometry are skipped before the buffer lookup (the lookup's result was discarded anyway),
  * - the three records are reused from the previous frame when all their fields are equal (records compare by value,
  *   so the list contents are identical),
- * - no ChunkSectionLayer.values() clone per section, no hash map rehashing, the info list is presized.
+ * - no ChunkSectionLayer.values() clone per section, no hash map rehashing, the info list is presized,
+ * - the per-section part (mesh, GPU allocation lookups, offsets, records) runs on all cores; only the order-dependent
+ *   part (list indices, draw groups) stays on the render thread and reads flat arrays.
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
@@ -44,6 +46,30 @@ public abstract class LevelRendererMixin {
 	@Unique private final Int2ObjectOpenHashMap<LevelRenderer.ChunkDrawGroup> zenith$groupCache = new Int2ObjectOpenHashMap<>();
 	@Unique private final int[] zenith$memoKey = new int[ZENITH$LAYERS.length];
 	@Unique private final LevelRenderer.ChunkDrawGroup[] zenith$memoGroup = new LevelRenderer.ChunkDrawGroup[ZENITH$LAYERS.length];
+
+	// per (section, layer) results of the parallel phase, reused between frames
+	@Unique private GpuBuffer[] zenith$vbuf = new GpuBuffer[0], zenith$ibuf = new GpuBuffer[0];
+	@Unique private IndexType[] zenith$itype = new IndexType[0];
+	@Unique private int[] zenith$hash = new int[0], zenith$first = new int[0], zenith$count = new int[0];
+	@Unique private DynamicGpuData.ChunkSectionInfo[] zenith$infos = new DynamicGpuData.ChunkSectionInfo[0];
+	@Unique private DynamicGpuData.IndexedDraw[] zenith$cand = new DynamicGpuData.IndexedDraw[0];
+	@Unique private SectionDrawCache[] zenith$caches = new SectionDrawCache[0];
+
+	@Unique
+	private void zenith$ensure(int slots) {
+		int sections = slots / ZENITH$LAYERS.length + 1;
+		if (this.zenith$caches.length < sections) this.zenith$caches = new SectionDrawCache[sections * 3 / 2];
+		if (this.zenith$vbuf.length >= slots) return;
+		int cap = slots * 3 / 2;
+		this.zenith$vbuf = new GpuBuffer[cap];
+		this.zenith$ibuf = new GpuBuffer[cap];
+		this.zenith$itype = new IndexType[cap];
+		this.zenith$hash = new int[cap];
+		this.zenith$first = new int[cap];
+		this.zenith$count = new int[cap];
+		this.zenith$infos = new DynamicGpuData.ChunkSectionInfo[cap];
+		this.zenith$cand = new DynamicGpuData.IndexedDraw[cap];
+	}
 
 	@Shadow @Final private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
 	@Shadow @Final private OptionsRenderState optionsRenderState;
@@ -115,94 +141,128 @@ public abstract class LevelRendererMixin {
 
 			try {
 				ObjectArrayList<SectionRenderDispatcher.RenderSection> sections = this.visibleSections;
-				for (int s = 0, n = sections.size(); s < n; s++) {
+				int n = sections.size();
+				int layers = ZENITH$LAYERS.length;
+				this.zenith$ensure(n * layers);
+				GpuBuffer[] vbuf = this.zenith$vbuf, ibuf = this.zenith$ibuf;
+				IndexType[] itype = this.zenith$itype;
+				int[] hash = this.zenith$hash, firstIdx = this.zenith$first, count = this.zenith$count;
+				DynamicGpuData.ChunkSectionInfo[] infos = this.zenith$infos;
+				DynamicGpuData.IndexedDraw[] cand = this.zenith$cand;
+				SectionDrawCache[] caches = this.zenith$caches;
+				// Phase 1, on all cores: everything that only depends on the section itself (mesh, GPU buffer allocations,
+				// offsets, the section-info record). This pointer chasing dominated the render thread. Every writer of the
+				// buffer allocation maps takes the copy lock, which this thread holds, so the maps are read-only meanwhile.
+				java.util.function.IntConsumer prepare = s -> {
 					SectionRenderDispatcher.RenderSection section = sections.get(s);
 					SectionMesh sectionMesh = section.getSectionMesh();
 					BlockPos renderOffset = section.getRenderOrigin();
 					SectionDrawCache cache = sectionMesh instanceof SectionDrawCache c ? c : null;
+					caches[s] = cache;
 					float visibility = Float.NaN;
-
-					for (ChunkSectionLayer layer : ZENITH$LAYERS) {
+					for (int li = 0; li < layers; li++) {
+						int k = s * layers + li;
+						vbuf[k] = null;
+						ChunkSectionLayer layer = ZENITH$LAYERS[li];
 						SectionMesh.SectionDraw draw = sectionMesh.getSectionDraw(layer);
 						if (draw == null) continue;
 						SectionRenderDispatcher.RenderSectionBufferSlice slice = dispatcher.getRenderSectionSlice(sectionMesh, layer);
-						if (slice != null && (!draw.hasCustomIndexBuffer() || slice.indexBuffer() != null)) {
-							int combinedHash = 173;
-							GpuBuffer vertexBuffer = slice.vertexBuffer();
-							combinedHash = 31 * combinedHash + vertexBuffer.hashCode();
-							int firstIndex = 0;
-							GpuBuffer indexBuffer;
-							IndexType indexType;
-							if (!draw.hasCustomIndexBuffer()) {
-								if (draw.indexCount() > largestIndexCount) {
-									largestIndexCount = draw.indexCount();
-								}
-
-								indexBuffer = null;
-								indexType = null;
-							} else {
-								indexBuffer = slice.indexBuffer();
-								indexType = draw.indexType();
-								combinedHash = 31 * combinedHash + indexBuffer.hashCode();
-								combinedHash = 31 * combinedHash + indexType.hashCode();
-								firstIndex = (int) (slice.indexBufferOffset() / indexType.bytes);
-							}
-
-							long faceCount = Long.divideUnsigned(draw.indexCount(), 6L);
-							long bakedFaceStartOffset = slice.vertexBufferOffset() + faceCount * layer.vertexBufferFaceSize();
-							int vertexStartIndex = (int) Long.divideUnsigned(slice.vertexBufferOffset(), formatSizeBytes);
-							int bakedFaceStartIndex = (int) Long.divideUnsigned(bakedFaceStartOffset, formatSizeBytes);
-							int sectionInfoDataIndex = sectionInfos.size();
-							if (Float.isNaN(visibility)) visibility = section.getVisibility(now, fadeDuration);
-							int li = layer.ordinal();
-							DynamicGpuData.ChunkSectionInfo info = cache != null ? cache.zenith$infos()[li] : null;
-							if (info == null || info.x() != renderOffset.getX() || info.y() != renderOffset.getY() || info.z() != renderOffset.getZ()
-								|| Float.floatToIntBits(info.visibility()) != Float.floatToIntBits(visibility)
-								|| info.bufferStartOffset() != vertexStartIndex || info.bakedBufferOffset() != bakedFaceStartIndex) {
-								info = new DynamicGpuData.ChunkSectionInfo(renderOffset.getX(), renderOffset.getY(), renderOffset.getZ(), visibility, vertexStartIndex, bakedFaceStartIndex);
-								if (cache != null) cache.zenith$infos()[li] = info;
-							}
-							sectionInfos.add(info);
-							LevelRenderer.ChunkDrawGroup drawGroup = null;
-							if (layer.translucent() && respectTranslucentOrder) {
-								if (combinedHash == lastTransparentGroupHash) {
-									drawGroup = drawGroups.get(layer).getLast();
-								}
-
-								lastTransparentGroupHash = combinedHash;
-							} else {
-								int slot = layer.ordinal();
-								if (memoGroup[slot] != null && memoKey[slot] == combinedHash) {
-									drawGroup = memoGroup[slot];
-								} else {
-									drawGroup = drawGroupCache.get(combinedHash);
-									if (drawGroup != null) {
-										memoKey[slot] = combinedHash;
-										memoGroup[slot] = drawGroup;
-									}
-								}
-							}
-
-							if (drawGroup == null) {
-								drawGroup = new LevelRenderer.ChunkDrawGroup(vertexBuffer.slice(), indexBuffer != null ? indexBuffer.slice() : null, indexType, this.zenith$drawList(n));
-								drawGroupCache.put(combinedHash, drawGroup);
-								for (int m = 0; m < memoGroup.length; m++) {
-									if (memoGroup[m] != null && memoKey[m] == combinedHash) memoGroup[m] = drawGroup;
-								}
-								if (!(layer.translucent() && respectTranslucentOrder)) {
-									memoKey[layer.ordinal()] = combinedHash;
-									memoGroup[layer.ordinal()] = drawGroup;
-								}
-								drawGroups.get(layer).add(drawGroup);
-							}
-
-							DynamicGpuData.IndexedDraw indexed = cache != null ? cache.zenith$draws()[li] : null;
-							if (indexed == null || indexed.indexCount() != draw.indexCount() || indexed.firstIndex() != firstIndex || indexed.baseInstance() != sectionInfoDataIndex) {
-								indexed = new DynamicGpuData.IndexedDraw(draw.indexCount(), 1, firstIndex, 0, sectionInfoDataIndex);
-								if (cache != null) cache.zenith$draws()[li] = indexed;
-							}
-							drawGroup.draws().add(indexed);
+						if (slice == null || (draw.hasCustomIndexBuffer() && slice.indexBuffer() == null)) continue;
+						int combinedHash = 173;
+						GpuBuffer vertexBuffer = slice.vertexBuffer();
+						combinedHash = 31 * combinedHash + vertexBuffer.hashCode();
+						int firstIndex = 0;
+						if (!draw.hasCustomIndexBuffer()) {
+							ibuf[k] = null;
+							itype[k] = null;
+						} else {
+							GpuBuffer indexBuffer = slice.indexBuffer();
+							IndexType indexType = draw.indexType();
+							combinedHash = 31 * combinedHash + indexBuffer.hashCode();
+							combinedHash = 31 * combinedHash + indexType.hashCode();
+							firstIndex = (int) (slice.indexBufferOffset() / indexType.bytes);
+							ibuf[k] = indexBuffer;
+							itype[k] = indexType;
 						}
+						long faceCount = Long.divideUnsigned(draw.indexCount(), 6L);
+						long bakedFaceStartOffset = slice.vertexBufferOffset() + faceCount * layer.vertexBufferFaceSize();
+						int vertexStartIndex = (int) Long.divideUnsigned(slice.vertexBufferOffset(), formatSizeBytes);
+						int bakedFaceStartIndex = (int) Long.divideUnsigned(bakedFaceStartOffset, formatSizeBytes);
+						if (Float.isNaN(visibility)) visibility = section.getVisibility(now, fadeDuration);
+						DynamicGpuData.ChunkSectionInfo info = cache != null ? cache.zenith$infos()[li] : null;
+						if (info == null || info.x() != renderOffset.getX() || info.y() != renderOffset.getY() || info.z() != renderOffset.getZ()
+							|| Float.floatToIntBits(info.visibility()) != Float.floatToIntBits(visibility)
+							|| info.bufferStartOffset() != vertexStartIndex || info.bakedBufferOffset() != bakedFaceStartIndex) {
+							info = new DynamicGpuData.ChunkSectionInfo(renderOffset.getX(), renderOffset.getY(), renderOffset.getZ(), visibility, vertexStartIndex, bakedFaceStartIndex);
+							if (cache != null) cache.zenith$infos()[li] = info;
+						}
+						infos[k] = info;
+						cand[k] = cache != null ? cache.zenith$draws()[li] : null;
+						hash[k] = combinedHash;
+						firstIdx[k] = firstIndex;
+						count[k] = draw.indexCount();
+						vbuf[k] = vertexBuffer;
+					}
+				};
+				if (n >= 512) {
+					dev.zenith.util.ZenithPool.forEach(n, 64, dev.zenith.util.ZenithPool.THREADS, prepare);
+				} else {
+					for (int s = 0; s < n; s++) prepare.accept(s);
+				}
+
+				// Phase 2, in order: what depends on the position in the lists (section-info index, draw groups).
+				for (int s = 0; s < n; s++) {
+					for (int li = 0; li < layers; li++) {
+						int k = s * layers + li;
+						GpuBuffer vertexBuffer = vbuf[k];
+						if (vertexBuffer == null) continue;
+						ChunkSectionLayer layer = ZENITH$LAYERS[li];
+						GpuBuffer indexBuffer = ibuf[k];
+						int combinedHash = hash[k];
+						int indexCount = count[k];
+						if (indexBuffer == null && indexCount > largestIndexCount) largestIndexCount = indexCount;
+						int sectionInfoDataIndex = sectionInfos.size();
+						sectionInfos.add(infos[k]);
+						LevelRenderer.ChunkDrawGroup drawGroup = null;
+						if (layer.translucent() && respectTranslucentOrder) {
+							if (combinedHash == lastTransparentGroupHash) {
+								drawGroup = drawGroups.get(layer).getLast();
+							}
+
+							lastTransparentGroupHash = combinedHash;
+						} else {
+							if (memoGroup[li] != null && memoKey[li] == combinedHash) {
+								drawGroup = memoGroup[li];
+							} else {
+								drawGroup = drawGroupCache.get(combinedHash);
+								if (drawGroup != null) {
+									memoKey[li] = combinedHash;
+									memoGroup[li] = drawGroup;
+								}
+							}
+						}
+
+						if (drawGroup == null) {
+							drawGroup = new LevelRenderer.ChunkDrawGroup(vertexBuffer.slice(), indexBuffer != null ? indexBuffer.slice() : null, itype[k], this.zenith$drawList(n));
+							drawGroupCache.put(combinedHash, drawGroup);
+							for (int m = 0; m < memoGroup.length; m++) {
+								if (memoGroup[m] != null && memoKey[m] == combinedHash) memoGroup[m] = drawGroup;
+							}
+							if (!(layer.translucent() && respectTranslucentOrder)) {
+								memoKey[li] = combinedHash;
+								memoGroup[li] = drawGroup;
+							}
+							drawGroups.get(layer).add(drawGroup);
+						}
+
+						int firstIndex = firstIdx[k];
+						DynamicGpuData.IndexedDraw indexed = cand[k];
+						if (indexed == null || indexed.indexCount() != indexCount || indexed.firstIndex() != firstIndex || indexed.baseInstance() != sectionInfoDataIndex) {
+							indexed = new DynamicGpuData.IndexedDraw(indexCount, 1, firstIndex, 0, sectionInfoDataIndex);
+							SectionDrawCache cache = caches[s];
+							if (cache != null) cache.zenith$draws()[li] = indexed;
+						}
+						drawGroup.draws().add(indexed);
 					}
 				}
 			} finally {

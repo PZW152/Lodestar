@@ -51,6 +51,7 @@
 		"render.section_draws.CompiledSectionMeshCacheMixin",
 		"render.section_draws.LevelRendererMixin",
 		"render.section_draws.SectionRenderDispatcherSliceMixin",
+		"render.section_scan.LevelExtractorMixin",
 		"render.uber_lookup.CompiledSectionMeshMixin",
 		"render.uber_lookup.UberGpuBufferMixin",
 		"world.fast_quit.LevelStorageFastQuitMixin",
