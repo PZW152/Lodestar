@@ -42,6 +42,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LevelRendererMixin {
 	@Unique private static final ChunkSectionLayer[] ZENITH$LAYERS = ChunkSectionLayer.values();
 	@Unique private final Int2ObjectOpenHashMap<LevelRenderer.ChunkDrawGroup> zenith$groupCache = new Int2ObjectOpenHashMap<>();
+	@Unique private final int[] zenith$memoKey = new int[ZENITH$LAYERS.length];
+	@Unique private final LevelRenderer.ChunkDrawGroup[] zenith$memoGroup = new LevelRenderer.ChunkDrawGroup[ZENITH$LAYERS.length];
 
 	@Shadow @Final private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
 	@Shadow @Final private OptionsRenderState optionsRenderState;
@@ -105,6 +107,11 @@ public abstract class LevelRendererMixin {
 			long now = Util.getMillis();
 			int lastTransparentGroupHash = 0;
 			int formatSizeBytes = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
+			// one memo slot per layer mirroring drawGroupCache for one key: nearly every section of a layer lands in
+			// the same group, so the hash map is only consulted when the key changes. Every put also updates the memo.
+			int[] memoKey = this.zenith$memoKey;
+			LevelRenderer.ChunkDrawGroup[] memoGroup = this.zenith$memoGroup;
+			java.util.Arrays.fill(memoGroup, null);
 
 			try {
 				ObjectArrayList<SectionRenderDispatcher.RenderSection> sections = this.visibleSections;
@@ -164,12 +171,28 @@ public abstract class LevelRendererMixin {
 
 								lastTransparentGroupHash = combinedHash;
 							} else {
-								drawGroup = drawGroupCache.get(combinedHash);
+								int slot = layer.ordinal();
+								if (memoGroup[slot] != null && memoKey[slot] == combinedHash) {
+									drawGroup = memoGroup[slot];
+								} else {
+									drawGroup = drawGroupCache.get(combinedHash);
+									if (drawGroup != null) {
+										memoKey[slot] = combinedHash;
+										memoGroup[slot] = drawGroup;
+									}
+								}
 							}
 
 							if (drawGroup == null) {
 								drawGroup = new LevelRenderer.ChunkDrawGroup(vertexBuffer.slice(), indexBuffer != null ? indexBuffer.slice() : null, indexType, this.zenith$drawList(n));
 								drawGroupCache.put(combinedHash, drawGroup);
+								for (int m = 0; m < memoGroup.length; m++) {
+									if (memoGroup[m] != null && memoKey[m] == combinedHash) memoGroup[m] = drawGroup;
+								}
+								if (!(layer.translucent() && respectTranslucentOrder)) {
+									memoKey[layer.ordinal()] = combinedHash;
+									memoGroup[layer.ordinal()] = drawGroup;
+								}
 								drawGroups.get(layer).add(drawGroup);
 							}
 

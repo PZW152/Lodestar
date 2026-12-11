@@ -8,6 +8,12 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(CompiledSectionMesh.class)
 public abstract class CompiledSectionMeshMixin implements AllocationSlots {
 	@Unique private volatile Object[] zenith$slots = new Object[16];
+	@Unique private volatile int zenith$slotVersion;
+
+	@Override
+	public int zenith$slotVersion() {
+		return this.zenith$slotVersion;
+	}
 
 	@Override
 	public Object zenith$getSlot(int id) {
@@ -26,5 +32,6 @@ public abstract class CompiledSectionMeshMixin implements AllocationSlots {
 		}
 		s[id] = value;
 		this.zenith$slots = s;
+		this.zenith$slotVersion++;
 	}
 }

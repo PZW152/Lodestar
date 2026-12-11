@@ -5,4 +5,7 @@ public interface AllocationSlots {
 	Object zenith$getSlot(int id);
 
 	void zenith$setSlot(int id, Object value);
+
+	/** Bumped on every slot change: anything derived from this mesh's allocations is stale once it moves. */
+	int zenith$slotVersion();
 }

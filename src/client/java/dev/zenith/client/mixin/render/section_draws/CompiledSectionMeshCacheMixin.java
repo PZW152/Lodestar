@@ -15,6 +15,13 @@ public abstract class CompiledSectionMeshCacheMixin implements SectionDrawCache 
 	@Unique private final DynamicGpuData.ChunkSectionInfo[] zenith$infos = new DynamicGpuData.ChunkSectionInfo[ZENITH$N];
 	@Unique private final DynamicGpuData.IndexedDraw[] zenith$draws = new DynamicGpuData.IndexedDraw[ZENITH$N];
 
+	@Unique private final int[] zenith$sliceVersions = new int[ZENITH$N];
+
+	@Override
+	public int[] zenith$sliceVersions() {
+		return this.zenith$sliceVersions;
+	}
+
 	@Override
 	public SectionRenderDispatcher.RenderSectionBufferSlice[] zenith$slices() {
 		return this.zenith$slices;

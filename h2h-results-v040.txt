@@ -1,0 +1,31 @@
+client none vanilla r1 avgFps=1234.8 p99=2.004 ms 1% low fps=499.1 heap used after GC: 722 MB in world 10838 ms
+client none fo r1 avgFps=1332.4 p99=1.582 ms 1% low fps=632.0 heap used after GC: 733 MB in world 14806 ms
+client none zenith r1 avgFps=1150.4 p99=2.141 ms 1% low fps=467.1 heap used after GC: 661 MB in world 12639 ms
+client mobs vanilla r1 avgFps=735.9 p99=2.955 ms 1% low fps=338.4 heap used after GC: 731 MB in world 12011 ms
+client mobs fo r1 avgFps=1134.0 p99=2.044 ms 1% low fps=489.4 heap used after GC: 741 MB in world 15190 ms
+client mobs zenith r1 avgFps=1157.9 p99=2.311 ms 1% low fps=432.8 heap used after GC: 670 MB in world 12998 ms
+client f3 vanilla r1 avgFps=901.3 p99=2.488 ms 1% low fps=402.0 heap used after GC: 722 MB in world 12848 ms
+client f3 fo r1 avgFps=898.1 p99=2.163 ms 1% low fps=462.4 heap used after GC: 734 MB in world 15647 ms
+client f3 zenith r1 avgFps=977.0 p99=2.300 ms 1% low fps=434.8 heap used after GC: 663 MB in world 12865 ms
+client chat vanilla r1 avgFps=992.9 p99=2.317 ms 1% low fps=431.6 heap used after GC: 722 MB in world 12237 ms
+client chat fo r1 avgFps=1141.9 p99=1.777 ms 1% low fps=562.7 heap used after GC: 732 MB in world 15655 ms
+client chat zenith r1 avgFps=896.7 p99=2.428 ms 1% low fps=411.8 heap used after GC: 663 MB in world 12910 ms
+server vanilla r1 avg=12.011 ms p50=11.599 ms p95=16.489 ms
+server lithium r1 avg=7.689 ms p50=7.209 ms p95=11.949 ms
+server zenith r1 avg=8.706 ms p50=8.349 ms p95=12.463 ms
+client none vanilla r2 avgFps=1049.2 p99=2.125 ms 1% low fps=470.6 heap used after GC: 723 MB in world 11282 ms
+client none fo r2 avgFps=1105.8 p99=1.944 ms 1% low fps=514.5 heap used after GC: 734 MB in world 14938 ms
+client none zenith r2 avgFps=988.2 p99=2.323 ms 1% low fps=430.6 heap used after GC: 663 MB in world 12631 ms
+client mobs vanilla r2 avgFps=702.3 p99=3.334 ms 1% low fps=300.0 heap used after GC: 728 MB in world 12212 ms
+client mobs fo r2 avgFps=1098.8 p99=1.978 ms 1% low fps=505.7 heap used after GC: 743 MB in world 15733 ms
+client mobs zenith r2 avgFps=918.4 p99=2.885 ms 1% low fps=346.6 heap used after GC: 669 MB in world 12781 ms
+client f3 vanilla r2 avgFps=793.6 p99=2.863 ms 1% low fps=349.3 heap used after GC: 724 MB in world 12361 ms
+client f3 fo r2 avgFps=789.5 p99=2.475 ms 1% low fps=404.1 heap used after GC: 732 MB in world 16063 ms
+client f3 zenith r2 avgFps=832.6 p99=2.654 ms 1% low fps=376.7 heap used after GC: 664 MB in world 12842 ms
+client chat vanilla r2 avgFps=847.6 p99=2.629 ms 1% low fps=380.3 heap used after GC: 722 MB in world 12449 ms
+client chat fo r2 avgFps=962.6 p99=2.033 ms 1% low fps=492.0 heap used after GC: 734 MB in world 15654 ms
+client chat zenith r2 avgFps=875.7 p99=2.518 ms 1% low fps=397.2 heap used after GC: 662 MB in world 12670 ms
+server vanilla r2 avg=12.454 ms p50=12.128 ms p95=17.040 ms
+server lithium r2 avg=7.038 ms p50=6.688 ms p95=11.315 ms
+server zenith r2 avg=9.095 ms p50=8.763 ms p95=13.055 ms
+DONE

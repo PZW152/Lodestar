@@ -9,4 +9,8 @@ public interface EntityVisCache {
 	boolean zenith$visOccluded();
 
 	void zenith$setVis(long checkedAt, int epoch, boolean occluded);
+
+	boolean zenith$visQueued();
+
+	void zenith$setVisQueued(boolean queued);
 }

@@ -10,4 +10,7 @@ public interface SectionDrawCache {
 	DynamicGpuData.ChunkSectionInfo[] zenith$infos();
 
 	DynamicGpuData.IndexedDraw[] zenith$draws();
+
+	/** Slot version of the mesh when each cached slice was built (see AllocationSlots), per layer. */
+	int[] zenith$sliceVersions();
 }

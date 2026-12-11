@@ -20,6 +20,13 @@ public final class RayOcclusion {
 	private RayOcclusion() {
 	}
 
+	/** Only called from the thread that runs the raycasts. */
+	public static void resetCache() {
+		cachedLevel = null;
+		cachedChunk = null;
+		cachedCx = cachedCz = Integer.MIN_VALUE;
+	}
+
 	/** @return true when no ray reaches the box */
 	public static boolean occluded(Level level, double cx, double cy, double cz, AABB box) {
 		double mx = (box.minX + box.maxX) * 0.5, my = (box.minY + box.maxY) * 0.5, mz = (box.minZ + box.maxZ) * 0.5;

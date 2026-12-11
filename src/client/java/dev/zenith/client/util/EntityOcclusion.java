@@ -52,16 +52,16 @@ public final class EntityOcclusion {
 			epochX = camX;
 			epochY = camY;
 			epochZ = camZ;
+			OcclusionWorker.camera(camX, camY, camZ, cameraEpoch);
 		}
 		EntityVisCache cache = (EntityVisCache) entity;
 		long now = System.nanoTime();
-		boolean occluded;
-		if (cache.zenith$visEpoch() == cameraEpoch && now - cache.zenith$visCheckedAt() < 40_000_000L) {
-			occluded = cache.zenith$visOccluded();
-		} else {
-			occluded = RayOcclusion.occluded(entity.level(), camX, camY, camZ, box.inflate(0.25));
-			cache.zenith$setVis(now, cameraEpoch, occluded);
-		}
+		long checkedAt = cache.zenith$visCheckedAt();
+		// 30-49 ms, spread by entity id: results computed together must not all expire together again
+		long ttl = 30_000_000L + (long) ((entity.getId() * 0x9E3779B1) >>> 27) * 600_000L;
+		if (cache.zenith$visEpoch() != cameraEpoch || now - checkedAt >= ttl) OcclusionWorker.request(entity, cache);
+		if (checkedAt == Long.MIN_VALUE) return false; // no result yet: render it
+		boolean occluded = cache.zenith$visOccluded();
 		if (occluded) {
 			rayCulled++;
 			double nx = entity.getX() - camX, ny = entity.getY() - camY, nz = entity.getZ() - camZ;
