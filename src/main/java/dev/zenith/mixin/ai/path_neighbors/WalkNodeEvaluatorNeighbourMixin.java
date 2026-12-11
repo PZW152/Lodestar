@@ -30,7 +30,24 @@ public abstract class WalkNodeEvaluatorNeighbourMixin {
 		if (index < 0 || index >= chunk.getSectionsCount()) return;
 		LevelChunkSection section = chunk.getSection(index);
 		if (((SectionPathFlags) section).zenith$hasNoPathNeighbourHazards()) {
+			if (dev.zenith.util.Verify.ENABLED) {
+				PathType v = zenith$vanilla(context, x, y, z, blockPathType);
+				dev.zenith.util.Verify.check("path_neighbors", v == blockPathType, () -> "at " + x + "," + y + "," + z + " vanilla=" + v + " zenith=" + blockPathType);
+			}
 			cir.setReturnValue(blockPathType);
 		}
+	}
+
+	private static PathType zenith$vanilla(PathfindingContext context, int x, int y, int z, PathType blockPathType) {
+		for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+			if (dx != 0 || dz != 0) {
+				PathType t = context.getPathTypeFromState(x + dx, y + dy, z + dz);
+				if (t == PathType.DAMAGING) return PathType.DAMAGING_IN_NEIGHBOR;
+				if (t == PathType.FIRE || t == PathType.LAVA) return PathType.FIRE_IN_NEIGHBOR;
+				if (t == PathType.WATER) return PathType.WATER_BORDER;
+				if (t == PathType.DAMAGE_CAUTIOUS) return PathType.DAMAGE_CAUTIOUS;
+			}
+		}
+		return blockPathType;
 	}
 }

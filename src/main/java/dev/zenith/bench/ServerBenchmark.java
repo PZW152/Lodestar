@@ -15,6 +15,8 @@ public final class ServerBenchmark {
 	private static final int WARMUP = Integer.getInteger("zenith.bench.warmup", 400);
 	private static final int MEASURE = Integer.getInteger("zenith.bench.ticks", 2400);
 	private static final boolean GEN_ONLY = Boolean.getBoolean("zenith.bench.genOnly");
+	/** "behaviour": daytime, villagers + job sites in the west half, husks + turtle eggs in the east half. */
+	private static final String SCENARIO = System.getProperty("zenith.bench.scenario", "perf");
 
 	private enum Phase { START, GENERATING, SPAWN, WARMUP, MEASURE, DONE }
 
@@ -25,6 +27,7 @@ public final class ServerBenchmark {
 	private static int counter;
 	private static long tickStart;
 	private static final long[] samples = new long[MEASURE];
+	private static final java.util.List<net.minecraft.core.BlockPos> EGGS = new java.util.ArrayList<>();
 
 	private ServerBenchmark() {
 	}
@@ -78,6 +81,13 @@ public final class ServerBenchmark {
 				}
 			}
 			case SPAWN -> {
+				if (SCENARIO.equals("behaviour")) {
+					spawnBehaviourScenario(server);
+					run(server, "tick sprint " + (WARMUP + MEASURE + 1000));
+					counter = 0;
+					phase = Phase.WARMUP;
+					return;
+				}
 				// deterministic placement: a fixed grid, each mob on the surface heightmap
 				int r = RADIUS_BLOCKS - 16;
 				String[][] mix = { {"villager", "150"}, {"cow", "150"}, {"sheep", "100"}, {"zombie", "100"}, {"skeleton", "50"}, {"chicken", "50"} };
@@ -93,6 +103,20 @@ public final class ServerBenchmark {
 						int gz = (int) Math.floor(-r + (idx / side + 0.5) * step);
 						run(server, "execute positioned " + gx + " 0 " + gz + " positioned over motion_blocking run summon " + m[0]
 							+ " ~0.5 ~ ~0.5 {Tags:[\"zbench\"],PersistenceRequired:1b}");
+					}
+				}
+				// behaviour probes: villager job sites (POI search) and turtle eggs (zombie RemoveBlockGoal)
+				var level = server.overworld();
+				for (int i = 0; i < 90; i++) {
+					int gx = (int) Math.floor(-r + ((i * 7) % side + 0.5) * step) + 2;
+					int gz = (int) Math.floor(-r + (((i * 7) / side) % side + 0.5) * step) + 1;
+					int gy = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, gx, gz);
+					var pos = new net.minecraft.core.BlockPos(gx, gy, gz);
+					if (i < 60) {
+						level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.COMPOSTER.defaultBlockState());
+					} else {
+						level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.TURTLE_EGG.defaultBlockState());
+						EGGS.add(pos.immutable());
 					}
 				}
 				run(server, "tick sprint " + (WARMUP + MEASURE + 1000));
@@ -118,14 +142,56 @@ public final class ServerBenchmark {
 		}
 	}
 
+	private static void spawnBehaviourScenario(MinecraftServer server) {
+		var level = server.overworld();
+		run(server, "time set 6000");
+		int r = RADIUS_BLOCKS - 24;
+		java.util.function.BiFunction<Integer, Integer, net.minecraft.core.BlockPos> surface = (x, z) ->
+			new net.minecraft.core.BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z), z);
+		// west half: 100 villagers, 70 composters
+		for (int i = 0; i < 100; i++) {
+			int x = -r + (i % 10) * (r / 10), z = -r + (i / 10) * (2 * r / 10);
+			run(server, "summon villager " + x + " " + surface.apply(x, z).getY() + " " + z + " {PersistenceRequired:1b}");
+		}
+		for (int i = 0; i < 70; i++) {
+			int x = -r + 3 + (i % 10) * (r / 10), z = -r + 2 + (i / 10) * (2 * r / 7);
+			level.setBlockAndUpdate(surface.apply(x, z), net.minecraft.world.level.block.Blocks.COMPOSTER.defaultBlockState());
+		}
+		// east half: 60 husks, 40 turtle eggs
+		for (int i = 0; i < 60; i++) {
+			int x = 24 + (i % 6) * (r / 6), z = -r + (i / 6) * (2 * r / 10);
+			run(server, "summon husk " + x + " " + surface.apply(x, z).getY() + " " + z + " {PersistenceRequired:1b}");
+		}
+		for (int i = 0; i < 40; i++) {
+			int x = 26 + (i % 8) * (r / 8), z = -r + 3 + (i / 8) * (2 * r / 5);
+			var pos = surface.apply(x, z);
+			level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.TURTLE_EGG.defaultBlockState());
+			EGGS.add(pos.immutable());
+		}
+	}
+
 	private static void report(MinecraftServer server) {
 		long[] s = samples.clone();
 		Arrays.sort(s);
 		double sum = 0;
 		for (long v : s) sum += v;
 		double avg = sum / s.length / 1e6;
-		int entities = 0;
-		for (var e : server.overworld().getAllEntities()) entities++;
+		int entities = 0, villagers = 0, employed = 0, inWall = 0, belowWorld = 0;
+		var level = server.overworld();
+		for (var e : level.getAllEntities()) {
+			entities++;
+			if (e instanceof net.minecraft.world.entity.npc.villager.Villager v) {
+				villagers++;
+				if (v.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.JOB_SITE).isPresent()) employed++;
+			}
+			if (e instanceof net.minecraft.world.entity.LivingEntity le && le.isInWall()) inWall++;
+			if (e.getY() < level.getMinY()) belowWorld++;
+		}
+		int eggsLeft = 0;
+		for (var pos : EGGS) if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.TURTLE_EGG)) eggsLeft++;
+		dev.zenith.util.Verify.report();
+		Zenith.LOGGER.info("[BENCH] behaviour: villagers={} withJobSite={} turtleEggsLeft={}/{} mobsInWall={} belowWorld={}",
+			villagers, employed, eggsLeft, EGGS.size(), inWall, belowWorld);
 		Zenith.LOGGER.info("[BENCH] entities={} ticks={} avg={} ms p50={} ms p95={} ms p99={} ms max={} ms",
 			entities, s.length, String.format("%.3f", avg), fmt(s[s.length / 2]), fmt(s[(int) (s.length * 0.95)]),
 			fmt(s[(int) (s.length * 0.99)]), fmt(s[s.length - 1]));
