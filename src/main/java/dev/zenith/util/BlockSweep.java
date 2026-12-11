@@ -32,6 +32,22 @@ public final class BlockSweep {
 		void accept(BlockPos.MutableBlockPos pos, VoxelShape shape);
 	}
 
+	private static final RuntimeException FOUND = new RuntimeException(null, null, false, false) {
+	};
+
+	/** True if the sweep would report any shape: CollisionGetter.noBlockCollision, negated, stopping at the first. */
+	public static boolean any(CollisionGetter getter, CollisionContext context, AABB box) {
+		try {
+			sweep(getter, context, box, (pos, shape) -> {
+				throw FOUND;
+			});
+			return false;
+		} catch (RuntimeException e) {
+			if (e == FOUND) return true;
+			throw e;
+		}
+	}
+
 	public static void collectShapes(CollisionGetter getter, CollisionContext context, AABB box, List<VoxelShape> out) {
 		sweep(getter, context, box, (pos, shape) -> out.add(shape));
 	}

@@ -23,6 +23,7 @@ loom {
 			if (project.hasProperty("radius")) vmArg "-Dzenith.bench.radius=${project.property('radius')}"
 			if (project.hasProperty("verify")) vmArg "-Dzenith.verify=true"
 			if (project.hasProperty("scenario")) vmArg "-Dzenith.bench.scenario=${project.property('scenario')}"
+			if (project.hasProperty("tnt")) vmArg "-Dzenith.bench.tnt=${project.property('tnt')}"
 			if (project.hasProperty("audit")) vmArg "-Dzenith.audit=true"
 			if (project.hasProperty("jfr")) vmArg "-XX:StartFlightRecording=filename=${project.property('jfr')},settings=profile"
 			ideConfigGenerated false

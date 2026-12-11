@@ -75,6 +75,12 @@ public final class ClientBenchmark {
 				}
 				if (ticks == 0) setupGui(mc);
 				if (++ticks >= SETTLE_TICKS) {
+					if (GUI.equals("tnt")) {
+						var server = mc.getSingleplayerServer();
+						int px = mc.player.getBlockX(), py = mc.player.getBlockY(), pz = mc.player.getBlockZ();
+						server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+							"summon tnt " + px + " " + (py + 10) + " " + (pz + 32) + " {fuse:1}"));
+					}
 					phase = Phase.MEASURE;
 					frame = -1;
 					yaw0 = mc.player.getYRot();
@@ -129,7 +135,7 @@ public final class ClientBenchmark {
 		if (frame >= 0) samples[frame] = now - lastFrame;
 		lastFrame = now;
 		frame++;
-		if (mc.player != null && FLY <= 0) {
+		if (mc.player != null && FLY <= 0 && !GUI.equals("tnt")) {
 			mc.player.setYRot(yaw0 + frame * 0.25F);
 			mc.player.setXRot(10.0F);
 		}
@@ -182,6 +188,18 @@ public final class ClientBenchmark {
 				mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
 			}
 			case "inventory" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+			case "tnt" -> {
+				// a 16x16x16 block of TNT 24 blocks in front of a creative player, lit in the middle at the start
+				var server = mc.getSingleplayerServer();
+				int px = mc.player.getBlockX(), py = mc.player.getBlockY(), pz = mc.player.getBlockZ();
+				mc.player.setYRot(0.0F);
+				server.execute(() -> {
+					var src = server.createCommandSourceStack().withSuppressedOutput();
+					var cmds = server.getCommands();
+					cmds.performPrefixedCommand(src, "gamemode creative @a");
+					cmds.performPrefixedCommand(src, "fill " + (px - 8) + " " + (py + 2) + " " + (pz + 24) + " " + (px + 7) + " " + (py + 17) + " " + (pz + 39) + " tnt");
+				});
+			}
 			case "mobs" -> {
 				// player sealed in a stone room (a base, a mine): 20 mobs inside in view, 300 outside behind the walls
 				// in sections that were already meshed while the world loaded

@@ -86,6 +86,10 @@ public final class ServerBenchmark {
 				}
 			}
 			case SPAWN -> {
+				if (SCENARIO.equals("tnt")) {
+					TntBenchmark.tick(server, dt);
+					return;
+				}
 				if (SCENARIO.equals("bugs")) {
 					for (int i = 0; i < 10; i++) {
 						int x = -60 + i * 12;
