@@ -10,6 +10,8 @@ rm -rf "$B"; mkdir -p "$B/run-bench"
 cp -r "$here/src" "$here/gradle" "$here/gradlew" "$here/build.gradle" "$here/settings.gradle" "$here/gradle.properties" "$B/"
 cp "$here/run-bench/eula.txt" "$here/run-bench/server.properties" "$B/run-bench/"
 [ -d "$here/run-bench/config" ] && cp -r "$here/run-bench/config" "$B/run-bench/"
+if [ -n "$MODS" ]; then mkdir -p "$B/run-bench/mods"; cp "$MODS"/*.jar "$B/run-bench/mods/"; fi
+if [ -n "$LITHIUM_OFF" ]; then mkdir -p "$B/run-bench/config"; for c in $LITHIUM_OFF; do echo "mixin.$c=false" >> "$B/run-bench/config/lithium.properties"; done; fi
 cd "$B"
 ./gradlew --no-daemon -q runBenchServer "$@" > "$here/bench-$label.log" 2>&1 || true
 cd "$here"

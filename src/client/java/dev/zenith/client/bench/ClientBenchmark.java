@@ -51,7 +51,9 @@ public final class ClientBenchmark {
 					maxVisible = visible;
 					stableSince = ticks;
 				}
-				if ((ticks - stableSince > 100 && mc.levelRenderer.hasRenderedAllSections()) || ticks > MAX_WAIT_TICKS) {
+				// another renderer (Sodium) leaves vanilla's visible list empty: then give meshing a fixed 30 s
+				boolean ready = maxVisible == 0 ? ticks > 600 && mc.levelRenderer.hasRenderedAllSections() : ticks - stableSince > 100 && mc.levelRenderer.hasRenderedAllSections();
+				if (ready || ticks > MAX_WAIT_TICKS) {
 					Zenith.LOGGER.info("[CBENCH] chunks ready after {} ticks, visibleSections={}, entities={}", ticks,
 						mc.levelRenderer.visibleSections().size(), mc.level.getEntityCount());
 					phase = Phase.SETTLE;
@@ -73,8 +75,29 @@ public final class ClientBenchmark {
 
 	private static long renderedEntities;
 
+	private static long gcCount0, gcTime0, alloc0;
+
+	private static long[] gcTotals() {
+		long c = 0, t = 0;
+		for (var gc : ManagementFactory.getGarbageCollectorMXBeans()) {
+			c += Math.max(0, gc.getCollectionCount());
+			t += Math.max(0, gc.getCollectionTime());
+		}
+		return new long[] {c, t};
+	}
+
+	private static long allocated() {
+		return ((com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean()).getCurrentThreadAllocatedBytes();
+	}
+
 	public static void onFrameEnd(Minecraft mc) {
 		if (phase != Phase.MEASURE) return;
+		if (frame == -1) {
+			long[] g = gcTotals();
+			gcCount0 = g[0];
+			gcTime0 = g[1];
+			alloc0 = allocated();
+		}
 		renderedEntities += mc.levelExtractor.getRenderedEntityCount();
 		long now = System.nanoTime();
 		if (frame >= 0) samples[frame] = now - lastFrame;
@@ -94,6 +117,9 @@ public final class ClientBenchmark {
 			Zenith.LOGGER.info("[CBENCH] frames={} avgFps={} avg={} ms p50={} ms p99={} ms (1% low fps={}) max={} ms",
 				s.length, String.format("%.1f", 1000.0 / avgMs), String.format("%.3f", avgMs), ms(s[s.length / 2]), ms(s[(int) (s.length * 0.99)]),
 				String.format("%.1f", 1e9 / s[(int) (s.length * 0.99)]), ms(s[s.length - 1]));
+			long[] g = gcTotals();
+			Zenith.LOGGER.info("[CBENCH] gc during measure: {} collections, {} ms; render thread allocated {} KB/frame",
+				g[0] - gcCount0, g[1] - gcTime0, String.format("%.1f", (allocated() - alloc0) / 1024.0 / FRAMES));
 			Zenith.LOGGER.info("[CBENCH] entities={} avg rendered entities/frame={}", mc.level.getEntityCount(), String.format("%.1f", renderedEntities / (double) FRAMES));
 			Zenith.LOGGER.info("[CBENCH] entity culling: graph={} ray={} rayNear={}", dev.zenith.client.util.EntityOcclusion.culled, dev.zenith.client.util.EntityOcclusion.rayCulled, dev.zenith.client.util.EntityOcclusion.rayCulledNear);
 			if (Boolean.getBoolean("zenith.histo")) histogram();

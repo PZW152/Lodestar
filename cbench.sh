@@ -7,6 +7,7 @@ label="${1:-run}"; shift || true
 R=run-client-bench
 rm -rf "$R/saves" "$R/logs"; mkdir -p "$R/saves"
 cp -r bench-world "$R/saves/bench"
+rm -rf "$R/mods"; if [ -n "$MODS" ]; then mkdir -p "$R/mods"; cp "$MODS"/*.jar "$R/mods/"; fi
 cat > "$R/options.txt" <<'OPT'
 maxFps:260
 enableVsync:false

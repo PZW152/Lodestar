@@ -48,3 +48,7 @@ bench-world/
 bench-*.log
 cbench-*.log
 *.jfr
+h2h-results.txt
+bisect-results.txt
+lbisect-results.txt
+lbisect2-results.txt

@@ -1,54 +1,192 @@
 package dev.zenith.client.mixin.render.section_draws;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.pipeline.IndexType;
+import dev.zenith.client.util.SectionDrawCache;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import java.util.ArrayList;
+import net.minecraft.client.renderer.state.OptionsRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Util;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Every frame, for every visible chunk section and every render layer, vanilla looks up the GPU buffer slices
- * (two HashMap lookups plus an allocation) before checking whether the section has any geometry in that layer
- * at all. Most sections only use one or two layers, so the lookup is skipped when there is nothing to draw.
- * getRenderSectionSlice is a pure getter and its result is discarded in that case, so output is unchanged.
- * Also: no ChunkSectionLayer.values() clone per visible section, and the per-frame section info list is
- * allocated at its final size instead of regrowing through ~10 copies every frame.
+ * The per-frame terrain draw list. Vanilla allocates, for every visible section and every layer, a buffer-slice
+ * record, a section-info record and a draw record (85% of everything the render thread allocates, ~400 KB per frame
+ * at view distance 24), and looks up GPU buffer slices even for layers the section has no geometry in.
+ * Same algorithm, same output; the changes:
+ * - layers without geometry are skipped before the buffer lookup (the lookup's result was discarded anyway),
+ * - the three records are reused from the previous frame when all their fields are equal (records compare by value,
+ *   so the list contents are identical),
+ * - no ChunkSectionLayer.values() clone per section, no hash map rehashing, the info list is presized.
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
 	@Unique private static final ChunkSectionLayer[] ZENITH$LAYERS = ChunkSectionLayer.values();
+	@Unique private final Int2ObjectOpenHashMap<LevelRenderer.ChunkDrawGroup> zenith$groupCache = new Int2ObjectOpenHashMap<>();
 
 	@Shadow @Final private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
+	@Shadow @Final private OptionsRenderState optionsRenderState;
+	@Shadow private @Nullable SectionRenderDispatcher sectionRenderDispatcher;
 
-	@Redirect(method = "extractSectionDrawGroups", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;values()[Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;"))
-	private ChunkSectionLayer[] zenith$cachedLayers() {
-		return ZENITH$LAYERS; // only iterated, never written
+	/**
+	 * In prepareChunkRendersIndirect (the Vulkan path) the section-info list and every draw list are copied into GPU
+	 * buffers before the method returns and nothing keeps them, so the same lists are reused every frame.
+	 * Other callers of extractSectionDrawGroups keep allocating fresh lists.
+	 */
+	@Unique private final ArrayList<DynamicGpuData.ChunkSectionInfo> zenith$infoList = new ArrayList<>();
+	@Unique private final ArrayList<ArrayList<DynamicGpuData.IndexedDraw>> zenith$drawListPool = new ArrayList<>();
+	@Unique private int zenith$drawListsUsed;
+	@Unique private boolean zenith$pooling;
+
+	@Inject(method = "prepareChunkRendersIndirect", at = @At("HEAD"))
+	private void zenith$poolOn(CallbackInfoReturnable<?> cir) {
+		this.zenith$pooling = true;
+		this.zenith$drawListsUsed = 0;
+	}
+
+	@Inject(method = "prepareChunkRendersIndirect", at = @At("RETURN"))
+	private void zenith$poolOff(CallbackInfoReturnable<?> cir) {
+		this.zenith$pooling = false;
 	}
 
 	@Redirect(method = "prepareChunkRendersIndirect", at = @At(value = "NEW", target = "()Ljava/util/ArrayList;", ordinal = 0))
-	private ArrayList<?> zenith$presizedSectionInfos() {
-		return new ArrayList<>(this.visibleSections.size() * 2 + 16);
+	private ArrayList<?> zenith$reusedSectionInfos() {
+		ArrayList<DynamicGpuData.ChunkSectionInfo> list = this.zenith$infoList;
+		list.clear();
+		return list;
 	}
 
-	@WrapOperation(
-		method = "extractSectionDrawGroups",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;getRenderSectionSlice(Lnet/minecraft/client/renderer/chunk/SectionMesh;Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;)Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSectionBufferSlice;")
-	)
-	private SectionRenderDispatcher.RenderSectionBufferSlice zenith$skipEmptyLayers(
-		SectionRenderDispatcher dispatcher, SectionMesh mesh, ChunkSectionLayer layer,
-		Operation<SectionRenderDispatcher.RenderSectionBufferSlice> original,
-		@Local SectionMesh.SectionDraw draw
+	@Unique
+	private List<DynamicGpuData.IndexedDraw> zenith$drawList(int expected) {
+		if (!this.zenith$pooling) return new ArrayList<>(Math.max(16, expected));
+		ArrayList<ArrayList<DynamicGpuData.IndexedDraw>> pool = this.zenith$drawListPool;
+		if (this.zenith$drawListsUsed == pool.size()) pool.add(new ArrayList<>(Math.max(16, expected)));
+		ArrayList<DynamicGpuData.IndexedDraw> list = pool.get(this.zenith$drawListsUsed++);
+		list.clear();
+		return list;
+	}
+
+	/**
+	 * @author Zenith
+	 * @reason allocation-free rewrite of the per-frame terrain draw list, see class comment
+	 */
+	@Overwrite
+	private int extractSectionDrawGroups(
+		final boolean respectTranslucentOrder,
+		final List<DynamicGpuData.ChunkSectionInfo> sectionInfos,
+		final Map<ChunkSectionLayer, List<LevelRenderer.ChunkDrawGroup>> drawGroups
 	) {
-		return draw == null ? null : original.call(dispatcher, mesh, layer);
+		int largestIndexCount = 0;
+		Int2ObjectOpenHashMap<LevelRenderer.ChunkDrawGroup> drawGroupCache = this.zenith$groupCache;
+		drawGroupCache.clear();
+		SectionRenderDispatcher dispatcher = this.sectionRenderDispatcher;
+		if (dispatcher != null) {
+			dispatcher.lock();
+			long fadeDuration = Util.toMillis(this.optionsRenderState.chunkSectionFadeInTime);
+			long now = Util.getMillis();
+			int lastTransparentGroupHash = 0;
+			int formatSizeBytes = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
+
+			try {
+				ObjectArrayList<SectionRenderDispatcher.RenderSection> sections = this.visibleSections;
+				for (int s = 0, n = sections.size(); s < n; s++) {
+					SectionRenderDispatcher.RenderSection section = sections.get(s);
+					SectionMesh sectionMesh = section.getSectionMesh();
+					BlockPos renderOffset = section.getRenderOrigin();
+					SectionDrawCache cache = sectionMesh instanceof SectionDrawCache c ? c : null;
+					float visibility = Float.NaN;
+
+					for (ChunkSectionLayer layer : ZENITH$LAYERS) {
+						SectionMesh.SectionDraw draw = sectionMesh.getSectionDraw(layer);
+						if (draw == null) continue;
+						SectionRenderDispatcher.RenderSectionBufferSlice slice = dispatcher.getRenderSectionSlice(sectionMesh, layer);
+						if (slice != null && (!draw.hasCustomIndexBuffer() || slice.indexBuffer() != null)) {
+							int combinedHash = 173;
+							GpuBuffer vertexBuffer = slice.vertexBuffer();
+							combinedHash = 31 * combinedHash + vertexBuffer.hashCode();
+							int firstIndex = 0;
+							GpuBuffer indexBuffer;
+							IndexType indexType;
+							if (!draw.hasCustomIndexBuffer()) {
+								if (draw.indexCount() > largestIndexCount) {
+									largestIndexCount = draw.indexCount();
+								}
+
+								indexBuffer = null;
+								indexType = null;
+							} else {
+								indexBuffer = slice.indexBuffer();
+								indexType = draw.indexType();
+								combinedHash = 31 * combinedHash + indexBuffer.hashCode();
+								combinedHash = 31 * combinedHash + indexType.hashCode();
+								firstIndex = (int) (slice.indexBufferOffset() / indexType.bytes);
+							}
+
+							long faceCount = Long.divideUnsigned(draw.indexCount(), 6L);
+							long bakedFaceStartOffset = slice.vertexBufferOffset() + faceCount * layer.vertexBufferFaceSize();
+							int vertexStartIndex = (int) Long.divideUnsigned(slice.vertexBufferOffset(), formatSizeBytes);
+							int bakedFaceStartIndex = (int) Long.divideUnsigned(bakedFaceStartOffset, formatSizeBytes);
+							int sectionInfoDataIndex = sectionInfos.size();
+							if (Float.isNaN(visibility)) visibility = section.getVisibility(now, fadeDuration);
+							int li = layer.ordinal();
+							DynamicGpuData.ChunkSectionInfo info = cache != null ? cache.zenith$infos()[li] : null;
+							if (info == null || info.x() != renderOffset.getX() || info.y() != renderOffset.getY() || info.z() != renderOffset.getZ()
+								|| Float.floatToIntBits(info.visibility()) != Float.floatToIntBits(visibility)
+								|| info.bufferStartOffset() != vertexStartIndex || info.bakedBufferOffset() != bakedFaceStartIndex) {
+								info = new DynamicGpuData.ChunkSectionInfo(renderOffset.getX(), renderOffset.getY(), renderOffset.getZ(), visibility, vertexStartIndex, bakedFaceStartIndex);
+								if (cache != null) cache.zenith$infos()[li] = info;
+							}
+							sectionInfos.add(info);
+							LevelRenderer.ChunkDrawGroup drawGroup = null;
+							if (layer.translucent() && respectTranslucentOrder) {
+								if (combinedHash == lastTransparentGroupHash) {
+									drawGroup = drawGroups.get(layer).getLast();
+								}
+
+								lastTransparentGroupHash = combinedHash;
+							} else {
+								drawGroup = drawGroupCache.get(combinedHash);
+							}
+
+							if (drawGroup == null) {
+								drawGroup = new LevelRenderer.ChunkDrawGroup(vertexBuffer.slice(), indexBuffer != null ? indexBuffer.slice() : null, indexType, this.zenith$drawList(n));
+								drawGroupCache.put(combinedHash, drawGroup);
+								drawGroups.get(layer).add(drawGroup);
+							}
+
+							DynamicGpuData.IndexedDraw indexed = cache != null ? cache.zenith$draws()[li] : null;
+							if (indexed == null || indexed.indexCount() != draw.indexCount() || indexed.firstIndex() != firstIndex || indexed.baseInstance() != sectionInfoDataIndex) {
+								indexed = new DynamicGpuData.IndexedDraw(draw.indexCount(), 1, firstIndex, 0, sectionInfoDataIndex);
+								if (cache != null) cache.zenith$draws()[li] = indexed;
+							}
+							drawGroup.draws().add(indexed);
+						}
+					}
+				}
+			} finally {
+				dispatcher.unlock();
+			}
+		}
+
+		return largestIndexCount;
 	}
 }
