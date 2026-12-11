@@ -44,8 +44,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LevelRendererMixin {
 	@Unique private static final ChunkSectionLayer[] ZENITH$LAYERS = ChunkSectionLayer.values();
 	@Unique private final Int2ObjectOpenHashMap<LevelRenderer.ChunkDrawGroup> zenith$groupCache = new Int2ObjectOpenHashMap<>();
-	@Unique private final int[] zenith$memoKey = new int[ZENITH$LAYERS.length];
-	@Unique private final LevelRenderer.ChunkDrawGroup[] zenith$memoGroup = new LevelRenderer.ChunkDrawGroup[ZENITH$LAYERS.length];
+	/** Per layer, up to MEMO recent (key, group) pairs of drawGroupCache: the sections of one layer alternate between a
+	 * handful of GPU buffer heaps, so a single remembered key missed on most sections. */
+	@Unique private static final int MEMO = 8;
+	@Unique private final int[] zenith$memoKey = new int[ZENITH$LAYERS.length * MEMO];
+	@Unique private final LevelRenderer.ChunkDrawGroup[] zenith$memoGroup = new LevelRenderer.ChunkDrawGroup[ZENITH$LAYERS.length * MEMO];
+	@Unique private final int[] zenith$memoNext = new int[ZENITH$LAYERS.length];
 
 	// per (section, layer) results of the parallel phase, reused between frames
 	@Unique private GpuBuffer[] zenith$vbuf = new GpuBuffer[0], zenith$ibuf = new GpuBuffer[0];
@@ -231,13 +235,20 @@ public abstract class LevelRendererMixin {
 
 							lastTransparentGroupHash = combinedHash;
 						} else {
-							if (memoGroup[li] != null && memoKey[li] == combinedHash) {
-								drawGroup = memoGroup[li];
-							} else {
+							int mb = li * MEMO;
+							for (int m = mb; m < mb + MEMO; m++) {
+								if (memoKey[m] == combinedHash && memoGroup[m] != null) {
+									drawGroup = memoGroup[m];
+									break;
+								}
+							}
+							if (drawGroup == null) {
 								drawGroup = drawGroupCache.get(combinedHash);
 								if (drawGroup != null) {
-									memoKey[li] = combinedHash;
-									memoGroup[li] = drawGroup;
+									int slot = mb + this.zenith$memoNext[li];
+									this.zenith$memoNext[li] = (this.zenith$memoNext[li] + 1) % MEMO;
+									memoKey[slot] = combinedHash;
+									memoGroup[slot] = drawGroup;
 								}
 							}
 						}
@@ -249,8 +260,10 @@ public abstract class LevelRendererMixin {
 								if (memoGroup[m] != null && memoKey[m] == combinedHash) memoGroup[m] = drawGroup;
 							}
 							if (!(layer.translucent() && respectTranslucentOrder)) {
-								memoKey[li] = combinedHash;
-								memoGroup[li] = drawGroup;
+								int slot = li * MEMO + this.zenith$memoNext[li];
+								this.zenith$memoNext[li] = (this.zenith$memoNext[li] + 1) % MEMO;
+								memoKey[slot] = combinedHash;
+								memoGroup[slot] = drawGroup;
 							}
 							drawGroups.get(layer).add(drawGroup);
 						}

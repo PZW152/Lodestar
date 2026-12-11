@@ -6,3 +6,9 @@ accessible method net/minecraft/client/renderer/LevelRenderer$ChunkDrawGroup <in
 accessible class net/minecraft/server/level/ServerChunkCache$MainThreadExecutor
 accessible class net/minecraft/world/level/chunk/storage/RegionFile$CommitOp
 accessible class net/minecraft/client/gui/Hud$ContextualInfo
+accessible class net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage
+accessible method net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage forEachParticle (Lnet/minecraft/client/renderer/state/level/QuadParticleRenderState$ParticleConsumer;)V
+accessible field net/minecraft/client/renderer/state/level/QuadParticleRenderState particles Ljava/util/Map;
+accessible field net/minecraft/client/particle/Particle x D
+accessible field net/minecraft/client/particle/Particle y D
+accessible field net/minecraft/client/particle/Particle z D
