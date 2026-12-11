@@ -7,13 +7,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Entity movement asks for the context-aware collision shape of every nearby block, which always calls into the
@@ -30,19 +31,25 @@ public abstract class BlockStateBaseCollisionMixin {
 	@Shadow
 	public abstract VoxelShape getCollisionShape(BlockGetter level, BlockPos pos);
 
-	/** Set once initCache() has finished and the shape cache exists (it is still null while being built). */
-	@Unique private boolean zenith$shapeCacheReady;
+	@Shadow
+	protected abstract BlockState asState();
+
+	/** Set when initCache() has finished (the shape cache exists) and the block ignores the collision context. */
+	@Unique private boolean zenith$contextFree;
 
 	@Inject(method = "initCache", at = @At("TAIL"))
 	private void zenith$markCacheReady(CallbackInfo ci) {
-		this.zenith$shapeCacheReady = !this.getBlock().hasDynamicShape();
+		this.zenith$contextFree = !this.getBlock().hasDynamicShape() && !((ContextCollisionFlag) this.getBlock()).zenith$hasCustomContextCollision();
 	}
 
-	@Inject(method = "getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;", at = @At("HEAD"), cancellable = true)
-	private void zenith$cachedWhenContextFree(BlockGetter level, BlockPos pos, CollisionContext context, CallbackInfoReturnable<VoxelShape> cir) {
-		// without a finished cache the context-free path would call back into this method
-		if (this.zenith$shapeCacheReady && !((ContextCollisionFlag) this.getBlock()).zenith$hasCustomContextCollision()) {
-			cir.setReturnValue(this.getCollisionShape(level, pos));
-		}
+	/**
+	 * @author Zenith
+	 * @reason cached shape for context-free blocks without allocating a callback object on every call
+	 */
+	@Overwrite
+	public VoxelShape getCollisionShape(final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+		// before the cache exists the context-free path would call back into this method
+		if (this.zenith$contextFree) return this.getCollisionShape(level, pos);
+		return ((ContextCollisionFlag) this.getBlock()).zenith$collisionShape(this.asState(), level, pos, context);
 	}
 }

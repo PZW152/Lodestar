@@ -4,6 +4,7 @@ import dev.zenith.util.CollisionShapeInfo;
 import dev.zenith.util.ContextCollisionFlag;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(BlockBehaviour.class)
@@ -19,5 +20,13 @@ public abstract class BlockCollisionFlagMixin implements ContextCollisionFlag {
 			this.zenith$contextCollision = f;
 		}
 		return f == 2;
+	}
+
+	@Shadow
+	protected abstract net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context);
+
+	@Override
+	public net.minecraft.world.phys.shapes.VoxelShape zenith$collisionShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+		return this.getCollisionShape(state, level, pos, context);
 	}
 }

@@ -5,6 +5,8 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"ai.brain.BrainMixin",
+		"ai.gate_behavior.GateBehaviorMixin",
+		"ai.gate_behavior.ShufflingListAccessor",
 		"ai.path_neighbors.LevelChunkSectionMixin",
 		"ai.path_neighbors.WalkNodeEvaluatorNeighbourMixin",
 		"ai.path_region.PathNavigationRegionMixin",
@@ -36,6 +38,8 @@
 		"entity.collision_shape.BlockCollisionFlagMixin",
 		"entity.collision_shape.BlockStateBaseCollisionMixin",
 		"entity.collisions.BlockCollisionsMixin",
+		"entity.collisions.EntityCollidersMixin",
+		"entity.collisions.LevelSupportingBlockMixin",
 		"entity.in_wall.EntityInWallMixin",
 		"network.varint.VarIntMixin",
 		"shapes.cube_coords.CubeVoxelShapeMixin",
