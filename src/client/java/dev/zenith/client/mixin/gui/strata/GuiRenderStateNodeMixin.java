@@ -16,10 +16,22 @@ public abstract class GuiRenderStateNodeMixin implements GuiNodeBounds {
 	@Unique private int zenith$minX = Integer.MAX_VALUE, zenith$minY = Integer.MAX_VALUE;
 	@Unique private int zenith$maxX = Integer.MIN_VALUE, zenith$maxY = Integer.MIN_VALUE;
 
+	/** Bounds of every element on this stratum as left, top, right, bottom, packed for a tight scan. */
+	@Unique private int[] zenith$rects = new int[64];
+	@Unique private int zenith$count;
+
 	@Unique
 	private void zenith$include(Object state) {
 		ScreenRectangle b = ((ScreenArea) state).bounds();
 		if (b == null) return;
+		int i = this.zenith$count * 4;
+		if (i == this.zenith$rects.length) this.zenith$rects = java.util.Arrays.copyOf(this.zenith$rects, i * 2);
+		int[] a = this.zenith$rects;
+		a[i] = b.left();
+		a[i + 1] = b.top();
+		a[i + 2] = b.right();
+		a[i + 3] = b.bottom();
+		this.zenith$count++;
 		if (b.left() < this.zenith$minX) this.zenith$minX = b.left();
 		if (b.top() < this.zenith$minY) this.zenith$minY = b.top();
 		if (b.right() > this.zenith$maxX) this.zenith$maxX = b.right();
@@ -29,6 +41,18 @@ public abstract class GuiRenderStateNodeMixin implements GuiNodeBounds {
 	@Inject(method = {"addGuiElement", "addItem", "addText", "addPicturesInPictureState"}, at = @At("HEAD"))
 	private void zenith$track(@org.spongepowered.asm.mixin.injection.Coerce Object state, CallbackInfo ci) {
 		this.zenith$include(state);
+	}
+
+	@Override
+	public boolean zenith$anyIntersect(ScreenRectangle r) {
+		int left = r.left(), top = r.top(), right = r.right(), bottom = r.bottom();
+		if (!(this.zenith$minX < right && this.zenith$maxX > left && this.zenith$minY < bottom && this.zenith$maxY > top)) return false;
+		int[] a = this.zenith$rects;
+		for (int i = 0, n = this.zenith$count * 4; i < n; i += 4) {
+			// ScreenRectangle.intersects(existing, r), field for field
+			if (a[i] < right && a[i + 2] > left && a[i + 1] < bottom && a[i + 3] > top) return true;
+		}
+		return false;
 	}
 
 	@Override

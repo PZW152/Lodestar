@@ -37,6 +37,7 @@ loom {
 			if (project.hasProperty("jvmExtra")) project.property("jvmExtra").toString().split(" ").each { vmArg it }
 			if (project.hasProperty("verify")) vmArg "-Dzenith.verify=true"
 			if (project.hasProperty("gui")) vmArg "-Dzenith.clientBench.gui=${project.property('gui')}"
+			if (project.hasProperty("showcase")) vmArg "-Dzenith.clientBench.showcase=true"
 			if (project.hasProperty("fly")) vmArg "-Dzenith.clientBench.fly=${project.property('fly')}"
 			if (project.hasProperty("frames")) vmArg "-Dzenith.clientBench.frames=${project.property('frames')}"
 			if (project.hasProperty("allOff")) vmArg "-Dzenith.allOff=true"

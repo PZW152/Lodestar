@@ -63,6 +63,13 @@ public final class ClientBenchmark {
 				}
 			}
 			case SETTLE -> {
+				if (Showcase.ENABLED) {
+					if (Showcase.tick(mc)) {
+						phase = Phase.DONE;
+						mc.stop();
+					}
+					return;
+				}
 				if (ticks == 0) setupGui(mc);
 				if (++ticks >= SETTLE_TICKS) {
 					phase = Phase.MEASURE;

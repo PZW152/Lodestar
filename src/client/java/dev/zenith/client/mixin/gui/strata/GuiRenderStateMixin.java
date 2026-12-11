@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.Shadow;
  * GUI layering: every element added to the frame walks the strata from the top down and tests its rectangle
  * against every element already on each stratum (O(n^2) per frame; chat, F3, inventories and tooltips add
  * hundreds of elements). A stratum whose union box misses the rectangle cannot contain an intersecting element,
- * so it is skipped without touching its lists; otherwise the exact vanilla test runs. Same node is chosen.
+ * so it is skipped without touching its lists; otherwise the same test runs over the stratum's bounds packed into
+ * one int array (no list walking, no record field loads). Same node is chosen (checked under -Pverify).
  */
 @Mixin(GuiRenderState.class)
 public abstract class GuiRenderStateMixin {
@@ -45,7 +46,7 @@ public abstract class GuiRenderStateMixin {
 		}
 		boolean found = false;
 		while (!found) {
-			found = ((GuiNodeBounds) node).zenith$mayIntersect(bounds) && this.zenith$exact(node, bounds);
+			found = ((GuiNodeBounds) node).zenith$anyIntersect(bounds);
 			if (dev.zenith.util.Verify.ENABLED) {
 				boolean v = this.zenith$exact(node, bounds);
 				boolean f = found;
