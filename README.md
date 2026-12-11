@@ -6,6 +6,14 @@ Zenith 只做一件事：讓原版更快、更順、更少 bug。不加內容、
 - 載入器：Fabric Loader ≥ 0.20.1（**不需要** Fabric API）
 - Java：25
 
+## 下載與安裝
+
+1. 安裝 Minecraft 26.4 的 [Fabric Loader](https://fabricmc.net/use/)（0.20.1 以上，不需要 Fabric API）。
+2. 到 [Releases](https://github.com/PZW152/Zenith/releases) 下載最新的 `zenith-<版本>.jar`，放進 `.minecraft/mods`。
+3. 第一次啟動後會產生 `config/zenith.properties`，列出每一項功能，改成 `false` 即可單獨關閉。
+
+Zenith 寫出的存檔與原版完全相同，隨時可以移除模組，世界照常開啟。
+
 ## 模組到底能改多少？
 
 幾乎全部。Fabric 透過 **Mixin** 在遊戲啟動時直接改寫已載入類別的位元組碼，模組可以：
@@ -259,10 +267,12 @@ VSYNC=true ./cbench.sh z                       # 開垂直同步的用戶端測�
 ./cbench.sh z -Pgui=chat                       # 用戶端（none/chat/f3/creative/inventory）
 ./cbench.sh z -Pverify -Pgui=f3                # 用戶端逐次比對
 ./cbench.sh z "-PjvmExtra=-XX:+UseZGC"         # JVM 參數實驗
+./bench.sh io -Pscenario=io                    # 區塊生成、自動存檔、完整存檔、讀檔、存檔大小
+MAX=true ./cbench.sh z -Pfly=1.0 -Pframes=10000  # 畫質全開，以 20 格／秒向新區域飛行
 ```
 
 `-Pjfr=路徑` 可同時錄製 JFR，再用 `python tools/jfrtop.py 檔案.jfr "Server thread"` 查看熱點。用戶端基準結束時另會跑 8000Hz 滑鼠模擬測試（`[INPUT]` 行）。
 
 ## 授權
 
-MIT
+[MIT](LICENSE)。本倉庫只包含 Zenith 自己的程式碼，不含 Minecraft 原始碼或其他模組。
