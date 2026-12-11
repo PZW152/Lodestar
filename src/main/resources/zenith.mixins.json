@@ -60,6 +60,7 @@
 		"world.forceload_parallel.ForceLoadCommandMixin",
 		"world.incremental_autosave.ChunkMapAutosaveMixin",
 		"world.incremental_autosave.MinecraftServerAutosaveMixin",
+		"world.load_counter.ChunkLoadCounterMixin",
 		"world.palette_no_lock.PalettedContainerMixin",
 		"world.parallel_features.ChunkStatusTasksMixin",
 		"world.region_format.RegionFileStorageMixin"

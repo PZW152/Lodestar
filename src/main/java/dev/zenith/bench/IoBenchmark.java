@@ -167,6 +167,7 @@ final class IoBenchmark {
 					Zenith.LOGGER.info("[IO] load from disk: {} chunks in {} s ({} chunks/s), worst tick {} ms", n, String.format("%.2f", s),
 						String.format("%.0f", n / s), String.format("%.1f", maxTickNs / 1e6));
 					phase = Phase.DONE;
+					forceload(server, "remove"); // do not leave thousands of force-loaded chunks in a kept world
 					dev.zenith.util.Verify.report();
 					server.halt(false);
 				}
