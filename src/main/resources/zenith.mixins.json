@@ -17,12 +17,17 @@
 		"ai.poi.SectionStorageHeightAccessor",
 		"ai.remove_block_goal.MoveToBlockGoalMixin",
 		"ai.remove_block_goal.RemoveBlockGoalAccessor",
+		"bugfix.ArmorStandParticlesMixin",
+		"bugfix.CommandMinecartCooldownMixin",
+		"bugfix.CuredVillagerJockeyMixin",
+		"bugfix.DragonVoidPodiumMixin",
 		"bugfix.FallParticlesMixin",
 		"bugfix.LightningItemsMixin",
 		"bugfix.PufferfishMixin",
 		"bugfix.RangedBowLookMixin",
 		"bugfix.RconNewlineMixin",
 		"bugfix.ServerPlayerSpectatorMixin",
+		"bugfix.SpectatorStopsMiningMixin",
 		"bugfix.SwellGoalMixin",
 		"bugfix.WolfLoveMixin",
 		"bugfix.XpOverflowMixin",
@@ -35,7 +40,8 @@
 		"network.varint.VarIntMixin",
 		"shapes.cube_coords.CubeVoxelShapeMixin",
 		"world.chunk_access.ServerChunkCacheMixin",
-		"world.entity_lookup.EntitySectionStorageMixin"
+		"world.entity_lookup.EntitySectionStorageMixin",
+		"world.palette_no_lock.PalettedContainerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -4,7 +4,12 @@
 	"plugin": "dev.zenith.ZenithMixinPlugin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"bugfix.mining.MendingKeepsMiningMixin",
+		"bugfix.respawn_hotbar.RespawnHotbarMixin",
 		"bugfix.spectator_overlays.HudSpectatorOverlayMixin",
+		"bugfix.spectator_overlays.SpectatorStopsMiningClientMixin",
+		"bugfix.telemetry.NoTelemetryMixin",
+		"core.DisconnectTimerMixin",
 		"core.MinecraftBenchMixin",
 		"core.MinecraftInputAccessor",
 		"core.MouseHandlerAccessor",
@@ -18,11 +23,16 @@
 		"render.background_fps.FramerateLimitTrackerMixin",
 		"render.dxgi_blit_targets.D3D12GpuSurfaceMixin",
 		"render.dxgi_latency.D3D12GpuSurfaceLatencyMixin",
+		"render.entity_culling.EntityVisCacheMixin",
+		"render.entity_culling.LevelExtractorCullMixin",
+		"render.entity_culling.RenderSectionStampMixin",
 		"render.pipeline_cache.VulkanDeviceMixin",
 		"render.pipeline_cache.VulkanRenderPipelineMixin",
 		"render.section_draws.LevelRendererMixin",
 		"render.uber_lookup.CompiledSectionMeshMixin",
-		"render.uber_lookup.UberGpuBufferMixin"
+		"render.uber_lookup.UberGpuBufferMixin",
+		"world.fast_quit.LevelStorageFastQuitMixin",
+		"world.fast_quit.MinecraftFastQuitMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

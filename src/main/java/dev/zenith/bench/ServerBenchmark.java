@@ -191,6 +191,20 @@ public final class ServerBenchmark {
 		rcon.sendSystemMessage(net.minecraft.network.chat.Component.literal("line1"));
 		rcon.sendSystemMessage(net.minecraft.network.chat.Component.literal("line2"));
 		var player = net.minecraft.server.level.ServerPlayer.class;
+		var chicken = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		var zv = net.minecraft.world.entity.EntityTypes.ZOMBIE_VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		String jockey = "n/a";
+		if (chicken != null && zv != null) {
+			chicken.setPos(0.5, 200, 0.5);
+			zv.setPos(0.5, 200, 0.5);
+			zv.setBaby(true);
+			level.addFreshEntity(chicken);
+			level.addFreshEntity(zv);
+			zv.startRiding(chicken, true, false);
+			var villager = zv.convertTo(net.minecraft.world.entity.EntityTypes.VILLAGER, net.minecraft.world.entity.ConversionParams.single(zv, false, false), v -> {});
+			jockey = villager == null ? "null" : String.valueOf(villager.getVehicle() != null);
+		}
+		Zenith.LOGGER.info("[BUGS] cured baby villager still riding chicken={}", jockey);
 		Zenith.LOGGER.info("[BUGS] lightning: chicken drops surviving={} | wild wolf canFallInLove={} | rcon={}",
 			items, wolf != null && wolf.canFallInLove(), rcon.getCommandResponse().replace("\n", "\\n"));
 	}

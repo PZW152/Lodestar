@@ -71,8 +71,11 @@ public final class ClientBenchmark {
 		}
 	}
 
+	private static long renderedEntities;
+
 	public static void onFrameEnd(Minecraft mc) {
 		if (phase != Phase.MEASURE) return;
+		renderedEntities += mc.levelExtractor.getRenderedEntityCount();
 		long now = System.nanoTime();
 		if (frame >= 0) samples[frame] = now - lastFrame;
 		lastFrame = now;
@@ -91,6 +94,9 @@ public final class ClientBenchmark {
 			Zenith.LOGGER.info("[CBENCH] frames={} avgFps={} avg={} ms p50={} ms p99={} ms (1% low fps={}) max={} ms",
 				s.length, String.format("%.1f", 1000.0 / avgMs), String.format("%.3f", avgMs), ms(s[s.length / 2]), ms(s[(int) (s.length * 0.99)]),
 				String.format("%.1f", 1e9 / s[(int) (s.length * 0.99)]), ms(s[s.length - 1]));
+			Zenith.LOGGER.info("[CBENCH] entities={} avg rendered entities/frame={}", mc.level.getEntityCount(), String.format("%.1f", renderedEntities / (double) FRAMES));
+			Zenith.LOGGER.info("[CBENCH] entity culling: graph={} ray={} rayNear={}", dev.zenith.client.util.EntityOcclusion.culled, dev.zenith.client.util.EntityOcclusion.rayCulled, dev.zenith.client.util.EntityOcclusion.rayCulledNear);
+			if (Boolean.getBoolean("zenith.histo")) histogram();
 			System.gc();
 			Runtime rt = Runtime.getRuntime();
 			Zenith.LOGGER.info("[CBENCH] heap used after GC: {} MB", (rt.totalMemory() - rt.freeMemory()) >> 20);
@@ -116,8 +122,41 @@ public final class ClientBenchmark {
 				mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
 			}
 			case "inventory" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+			case "mobs" -> {
+				// player sealed in a stone room (a base, a mine): 20 mobs inside in view, 300 outside behind the walls
+				// in sections that were already meshed while the world loaded
+				var server = mc.getSingleplayerServer();
+				int px = mc.player.getBlockX(), py = mc.player.getBlockY(), pz = mc.player.getBlockZ();
+				server.execute(() -> {
+					var src = server.createCommandSourceStack().withSuppressedOutput();
+					var cmds = server.getCommands();
+					String tag = " {NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b}";
+					cmds.performPrefixedCommand(src, "fill " + (px - 7) + " " + (py - 1) + " " + (pz - 7) + " " + (px + 7) + " " + (py + 6) + " " + (pz + 7) + " stone hollow");
+					for (int i = 0; i < 20; i++) {
+						double a = i * Math.PI * 2 / 20;
+						cmds.performPrefixedCommand(src, "summon pig " + (px + 0.5 + Math.cos(a) * 5) + " " + py + " " + (pz + 0.5 + Math.sin(a) * 5) + tag);
+					}
+					for (int i = 0; i < 300; i++) {
+						double a = i * Math.PI * 2 / 60;
+						int r = 16 + (i / 60) * 9;
+						cmds.performPrefixedCommand(src, "execute positioned " + (px + (int) (Math.cos(a) * r)) + " 0 " + (pz + (int) (Math.sin(a) * r))
+							+ " positioned over motion_blocking run summon zombie ~ ~ ~" + tag);
+					}
+				});
+			}
 			default -> {
 			}
+		}
+	}
+
+	private static void histogram() {
+		try {
+			String out = (String) ManagementFactory.getPlatformMBeanServer().invoke(new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"),
+				"gcClassHistogram", new Object[] {new String[0]}, new String[] {String[].class.getName()});
+			String[] lines = out.split("\\R");
+			for (int i = 0; i < Math.min(lines.length, 60); i++) Zenith.LOGGER.info("[HISTO] {}", lines[i]);
+		} catch (Exception e) {
+			Zenith.LOGGER.warn("histogram failed", e);
 		}
 	}
 
