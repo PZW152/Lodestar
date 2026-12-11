@@ -35,6 +35,7 @@
 		"bugfix.XpOverflowMixin",
 		"core.MappedRegistryTagMixin",
 		"core.MinecraftServerBenchMixin",
+		"core.region_export.RegionFileStorageExportMixin",
 		"entity.collision_shape.BlockCollisionFlagMixin",
 		"entity.collision_shape.BlockStateBaseCollisionMixin",
 		"entity.collisions.BlockCollisionsMixin",
@@ -59,7 +60,8 @@
 		"world.incremental_autosave.ChunkMapAutosaveMixin",
 		"world.incremental_autosave.MinecraftServerAutosaveMixin",
 		"world.palette_no_lock.PalettedContainerMixin",
-		"world.parallel_features.ChunkStatusTasksMixin"
+		"world.parallel_features.ChunkStatusTasksMixin",
+		"world.region_format.RegionFileStorageMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

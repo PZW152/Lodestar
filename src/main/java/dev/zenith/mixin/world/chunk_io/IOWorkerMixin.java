@@ -71,6 +71,17 @@ public abstract class IOWorkerMixin {
 			CompoundTag data = store.zenith$data();
 			if (data == null || store.zenith$encoding() != null) continue;
 			CompletableFuture<ByteBuffer> encoding;
+			if ((Object) this.storage instanceof dev.zenith.util.ZenithRegionStorage) {
+				encoding = CompletableFuture.supplyAsync(() -> {
+					try {
+						return ByteBuffer.wrap(dev.zenith.util.ZenithRegionCodec.encode(data));
+					} catch (java.io.IOException e) {
+						throw new java.io.UncheckedIOException(e);
+					}
+				}, ChunkEncoder.POOL);
+				store.zenith$setEncoding(data, encoding);
+				continue;
+			}
 			try {
 				RegionFileAccess file = this.zenith$file(entry.getKey());
 				encoding = CompletableFuture.supplyAsync(() -> {
@@ -116,7 +127,9 @@ public abstract class IOWorkerMixin {
 				this.tellStorePending();
 			} else {
 				CompletableFuture<ByteBuffer> encoding = store.zenith$encoding();
-				if (encoding != null && encoding != this.zenith$waitingOn) {
+				if (encoding == null) {
+					this.tellStorePending(); // cannot happen after prefetch; never leave the queue without a wake-up
+				} else if (encoding != this.zenith$waitingOn) {
 					this.zenith$waitingOn = encoding;
 					encoding.whenComplete((r, t) -> this.tellStorePending());
 				}
@@ -141,6 +154,11 @@ public abstract class IOWorkerMixin {
 						this.storage.write(pos, null);
 					} else {
 						ByteBuffer bytes = write.zenith$encoding().join();
+						if ((Object) this.storage instanceof dev.zenith.util.ZenithRegionStorage zr) {
+							zr.zenith$writeRecord(pos, bytes.array());
+							write.zenith$setEncoding(null, null);
+							continue;
+						}
 						RegionFileAccess file = this.zenith$file(pos);
 						JvmProfiler.INSTANCE.onRegionFileWrite(file.zenith$info(), pos, file.zenith$version(), bytes.remaining() - 5 + 1);
 						file.zenith$write(pos, bytes);
@@ -178,7 +196,11 @@ public abstract class IOWorkerMixin {
 	 */
 	@Overwrite
 	private void storePendingChunk() {
-		this.zenith$store(false);
+		try {
+			this.zenith$store(false);
+		} catch (Throwable t) {
+			LOGGER.error("Zenith: chunk writer failed", t);
+		}
 	}
 
 	@Inject(method = "synchronize", at = @At("HEAD"))
@@ -189,7 +211,25 @@ public abstract class IOWorkerMixin {
 
 	@Inject(method = "synchronize", at = @At("RETURN"))
 	private void zenith$urgentDone(boolean flush, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<CompletableFuture<Void>> cir) {
-		cir.getReturnValue().whenComplete((r, t) -> this.zenith$waiters.decrementAndGet());
+		CompletableFuture<Void> f = cir.getReturnValue();
+		f.whenComplete((r, t) -> this.zenith$waiters.decrementAndGet());
+		// watchdog: a save that waits more than 20 s gets the queue state logged and the writer woken again
+		CompletableFuture.delayedExecutor(20, java.util.concurrent.TimeUnit.SECONDS).execute(() -> {
+			if (f.isDone()) return;
+			this.zenith$waitingOn = null;
+			this.consecutiveExecutor.schedule(new net.minecraft.util.thread.StrictQueue.RunnableWithPriority(0, () -> {
+				StringBuilder b = new StringBuilder("Zenith: chunk save waited 20 s, waking the writer again. pending=" + this.pendingWrites.size());
+				int n = 0;
+				for (Map.Entry<ChunkPos, Object> e : this.pendingWrites.entrySet()) {
+					EncodedStore st = (EncodedStore) e.getValue();
+					CompletableFuture<ByteBuffer> enc = st.zenith$encoding();
+					b.append("\n  ").append(e.getKey()).append(" data=").append(st.zenith$data() != null).append(" encoding=").append(enc == null ? "none" : enc.isDone() ? "done" : "running");
+					if (++n >= 5) break;
+				}
+				LOGGER.warn(b.toString());
+			}));
+			this.tellStorePending();
+		});
 	}
 
 	@Inject(method = "waitForShutdown", at = @At("HEAD"))
