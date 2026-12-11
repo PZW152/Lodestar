@@ -1,0 +1,18 @@
+{
+	"required": true,
+	"package": "dev.zenith.client.mixin",
+	"plugin": "dev.zenith.ZenithMixinPlugin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"core.MinecraftBenchMixin",
+		"network.fast_ip_ping.ServerNameResolverMixin",
+		"render.background_fps.FramerateLimitTrackerMixin",
+		"render.section_draws.LevelRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

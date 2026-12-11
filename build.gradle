@@ -1,0 +1,58 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+loom {
+	splitEnvironmentSourceSets()
+	mods {
+		"zenith" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+	runs {
+		configureEach { vmArgs "-Xmx4G" }
+		benchServer {
+			server()
+			configName = "Zenith Bench Server"
+			runDir = "run-bench"
+			vmArgs "-Dzenith.bench=true", "-Xms4G"
+			if (project.hasProperty("allOff")) vmArg "-Dzenith.allOff=true"
+			if (project.hasProperty("genOnly")) vmArg "-Dzenith.bench.genOnly=true"
+			if (project.hasProperty("audit")) vmArg "-Dzenith.audit=true"
+			if (project.hasProperty("jfr")) vmArg "-XX:StartFlightRecording=filename=${project.property('jfr')},settings=profile"
+			ideConfigGenerated false
+		}
+		benchClient {
+			client()
+			configName = "Zenith Bench Client"
+			runDir = "run-client-bench"
+			vmArgs "-Dzenith.clientBench=true", "-Dzenith.unfocusedFps=100000"
+			programArgs "--quickPlaySingleplayer", "bench"
+			if (project.hasProperty("audit")) vmArg "-Dzenith.audit=true"
+			if (project.hasProperty("allOff")) vmArg "-Dzenith.allOff=true"
+			if (project.hasProperty("jfr")) vmArg "-XX:StartFlightRecording=filename=${project.property('jfr')},settings=profile"
+			ideConfigGenerated false
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	filesMatching("fabric.mod.json") { expand "version": version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = "UTF-8"
+}
+
+java {
+	toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}

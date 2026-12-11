@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "zenith",
+	"version": "${version}",
+	"name": "Zenith",
+	"description": "Vanilla-faithful performance optimization and bug fixes for Minecraft 26.4.",
+	"authors": ["PZW152"],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dev.zenith.Zenith"]
+	},
+	"mixins": [
+		"zenith.mixins.json",
+		{ "config": "zenith.client.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25"
+	}
+}

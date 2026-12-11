@@ -1,0 +1,32 @@
+{
+	"required": true,
+	"package": "dev.zenith.mixin",
+	"plugin": "dev.zenith.ZenithMixinPlugin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"ai.brain.BrainMixin",
+		"ai.path_neighbors.LevelChunkSectionMixin",
+		"ai.path_neighbors.WalkNodeEvaluatorNeighbourMixin",
+		"ai.path_region.PathNavigationRegionMixin",
+		"ai.pathtype.BlockStateBasePathTypeMixin",
+		"ai.pathtype.WalkNodeEvaluatorMixin",
+		"ai.poi.PoiManagerMixin",
+		"ai.poi.PoiSectionAccessor",
+		"ai.poi.SectionStorageAccessor",
+		"ai.poi.SectionStorageColumnMixin",
+		"ai.poi.SectionStorageHeightAccessor",
+		"core.MappedRegistryTagMixin",
+		"core.MinecraftServerBenchMixin",
+		"entity.collisions.BlockCollisionsMixin",
+		"network.varint.VarIntMixin",
+		"shapes.cube_coords.CubeVoxelShapeMixin",
+		"world.chunk_access.ServerChunkCacheMixin",
+		"world.entity_lookup.EntitySectionStorageMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
