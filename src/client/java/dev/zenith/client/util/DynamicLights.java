@@ -180,10 +180,6 @@ public final class DynamicLights {
 		current = n == 0 ? EMPTY : new Snapshot(n, xs, ys, zs, ls, minX, minY, minZ, maxX, maxY, maxZ);
 	}
 
-	public static String debug(int bx, int by, int bz) {
-		return "sources=" + current.n + " tracked=" + TRACKED.size() + " light16@player=" + blockLight16(bx, by, bz);
-	}
-
 	/** The world was left: drop every source. */
 	public static void clear() {
 		TRACKED.clear();

@@ -50,27 +50,44 @@ public final class Showcase {
 			mc.player.setYRot(0.0F);
 			mc.player.setXRot(30.0F);
 		}
-		if (ticks % 40 == 0 && mc.player != null) {
-			var bp = mc.player.blockPosition();
-			Zenith.LOGGER.info("[SHOWCASE] tick {} {} coords={}", ticks, dev.zenith.client.util.DynamicLights.debug(bp.getX(), bp.getY(), bp.getZ()),
-				Integer.toHexString(net.minecraft.util.LightCoordsUtil.getLightCoords(mc.level, bp)));
-		}
 		if (ticks == 160) shot(mc, "night: torch in hand, blaze, glowstone, burning zombie; hunger shows saturation and bread preview");
 		if (ticks == 170) {
 			server.execute(() -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-				player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COMPASS));
+				player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.CLOCK));
 				String at = player.getBlockX() + " " + player.getBlockY() + " " + player.getBlockZ();
 				command(server, "execute positioned " + at + " run summon horse ~ ~ ~ {Tame:1b,SaddleItem:{id:\"minecraft:saddle\",count:1},Tags:[\"zr\"]}");
 				command(server, "ride " + player.getScoreboardName() + " mount @e[type=horse,tag=zr,limit=1,sort=nearest]");
 				command(server, "xp set @a 23 levels");
 			});
 		}
-		if (ticks == 230) shot(mc, "riding: food and experience stay, mount hearts above food; torch removed so its light is gone");
+		if (ticks == 230) shot(mc, "riding: food and experience stay, mount hearts above food; compass and clock lines; torch light gone");
 		if (ticks == 235) dev.zenith.client.util.Zoom.KEY.setDown(true);
 		if (ticks == 255) shot(mc, "zoom key held: 4x");
 		if (ticks == 256) dev.zenith.client.util.Zoom.KEY.setDown(false);
-		return ticks >= 270;
+		if (ticks == 260) mc.player.sendOpenInventory();
+		if (ticks == 275) shot(mc, "horse inventory: speed, jump, health");
+		if (ticks == 280) {
+			mc.gui.setScreen(null);
+			server.execute(() -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+				player.stopRiding();
+				ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+				pick.setDamageValue(pick.getMaxDamage() - 80);
+				player.setItemInHand(InteractionHand.MAIN_HAND, pick);
+			});
+		}
+		if (ticks == 290) {
+			server.execute(() -> {
+				ItemStack pick = server.getPlayerList().getPlayers().get(0).getMainHandItem();
+				pick.setDamageValue(pick.getMaxDamage() - 77);
+			});
+		}
+		if (ticks == 300) shot(mc, "durability warning above the hotbar");
+		if (ticks == 305) server.execute(() -> command(server, "kill @a"));
+		if (ticks == 330) shot(mc, "death screen with the death position");
+		return ticks >= 340;
 	}
 
 	private static void shot(Minecraft mc, String what) {

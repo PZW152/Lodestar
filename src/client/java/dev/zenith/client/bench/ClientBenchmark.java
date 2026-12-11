@@ -49,6 +49,9 @@ public final class ClientBenchmark {
 				// chunks stream in from the integrated server: wait until the visible set stops growing for 5 s
 				if (mc.player != null) mc.player.setYRot(ticks * 9.0F); // look around so every direction gets meshed
 				int visible = mc.levelRenderer.visibleSections().size();
+				if (ticks % 20 == 0) {
+					Zenith.LOGGER.info("[CBENCH] t={} loadedChunks={} visibleSections={}", ticks, mc.level.getChunkSource().getLoadedChunksCount(), visible);
+				}
 				if (visible > maxVisible) {
 					maxVisible = visible;
 					stableSince = ticks;

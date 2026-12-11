@@ -63,6 +63,7 @@
 		"world.load_counter.ChunkLoadCounterMixin",
 		"world.palette_no_lock.PalettedContainerMixin",
 		"world.parallel_features.ChunkStatusTasksMixin",
+		"world.player_loading.DistanceManagerMixin",
 		"world.region_format.RegionFileStorageMixin"
 	],
 	"injectors": {
