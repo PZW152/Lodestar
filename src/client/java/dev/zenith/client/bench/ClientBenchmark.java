@@ -91,6 +91,9 @@ public final class ClientBenchmark {
 			Zenith.LOGGER.info("[CBENCH] frames={} avgFps={} avg={} ms p50={} ms p99={} ms (1% low fps={}) max={} ms",
 				s.length, String.format("%.1f", 1000.0 / avgMs), String.format("%.3f", avgMs), ms(s[s.length / 2]), ms(s[(int) (s.length * 0.99)]),
 				String.format("%.1f", 1e9 / s[(int) (s.length * 0.99)]), ms(s[s.length - 1]));
+			System.gc();
+			Runtime rt = Runtime.getRuntime();
+			Zenith.LOGGER.info("[CBENCH] heap used after GC: {} MB", (rt.totalMemory() - rt.freeMemory()) >> 20);
 			InputBenchmark.run(mc);
 			dev.zenith.util.Verify.report();
 			mc.stop();
