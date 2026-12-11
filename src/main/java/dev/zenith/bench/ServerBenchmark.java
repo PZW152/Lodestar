@@ -81,6 +81,17 @@ public final class ServerBenchmark {
 				}
 			}
 			case SPAWN -> {
+				if (SCENARIO.equals("bugs")) {
+					for (int i = 0; i < 10; i++) {
+						int x = -60 + i * 12;
+						run(server, "execute positioned " + x + " 0 40 positioned over motion_blocking run summon chicken ~ ~ ~ {PersistenceRequired:1b}");
+						run(server, "execute positioned " + x + " 0 40 positioned over motion_blocking run summon lightning_bolt ~ ~ ~");
+					}
+					run(server, "tick sprint " + (WARMUP + MEASURE + 1000));
+					counter = 0;
+					phase = Phase.WARMUP;
+					return;
+				}
 				if (SCENARIO.equals("behaviour")) {
 					spawnBehaviourScenario(server);
 					run(server, "tick sprint " + (WARMUP + MEASURE + 1000));
@@ -170,7 +181,22 @@ public final class ServerBenchmark {
 		}
 	}
 
+	private static void bugReport(MinecraftServer server) {
+		var level = server.overworld();
+		int items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+			new net.minecraft.world.phys.AABB(-70, level.getMinY(), 30, 60, level.getMaxY(), 50)).size();
+		var wolf = net.minecraft.world.entity.EntityTypes.WOLF.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		var rcon = new net.minecraft.server.rcon.RconConsoleSource(server);
+		rcon.prepareForCommand();
+		rcon.sendSystemMessage(net.minecraft.network.chat.Component.literal("line1"));
+		rcon.sendSystemMessage(net.minecraft.network.chat.Component.literal("line2"));
+		var player = net.minecraft.server.level.ServerPlayer.class;
+		Zenith.LOGGER.info("[BUGS] lightning: chicken drops surviving={} | wild wolf canFallInLove={} | rcon={}",
+			items, wolf != null && wolf.canFallInLove(), rcon.getCommandResponse().replace("\n", "\\n"));
+	}
+
 	private static void report(MinecraftServer server) {
+		if (SCENARIO.equals("bugs")) bugReport(server);
 		long[] s = samples.clone();
 		Arrays.sort(s);
 		double sum = 0;

@@ -16,6 +16,10 @@
 		"input.mouse_coalesce.SDLEventHandlerMixin",
 		"network.fast_ip_ping.ServerNameResolverMixin",
 		"render.background_fps.FramerateLimitTrackerMixin",
+		"render.dxgi_blit_targets.D3D12GpuSurfaceMixin",
+		"render.dxgi_latency.D3D12GpuSurfaceLatencyMixin",
+		"render.pipeline_cache.VulkanDeviceMixin",
+		"render.pipeline_cache.VulkanRenderPipelineMixin",
 		"render.section_draws.LevelRendererMixin",
 		"render.uber_lookup.CompiledSectionMeshMixin",
 		"render.uber_lookup.UberGpuBufferMixin"
