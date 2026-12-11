@@ -17,6 +17,8 @@ public final class ClientBenchmark {
 	private static final int MAX_WAIT_TICKS = 2400;
 	/** none | f3 | chat | creative | inventory */
 	private static final String GUI = System.getProperty("zenith.clientBench.gui", "none");
+	/** Blocks per tick to fly east at y=160 while measuring (0: stand still and turn the camera). */
+	private static final double FLY = Double.parseDouble(System.getProperty("zenith.clientBench.fly", "0"));
 
 	private enum Phase { WAIT_WORLD, WAIT_CHUNKS, SETTLE, MEASURE, DONE }
 
@@ -66,6 +68,20 @@ public final class ClientBenchmark {
 					phase = Phase.MEASURE;
 					frame = -1;
 					yaw0 = mc.player.getYRot();
+					if (FLY > 0) {
+						mc.player.getAbilities().mayfly = true;
+						mc.player.getAbilities().flying = true;
+						mc.player.setPos(mc.player.getX(), 160, mc.player.getZ());
+						mc.player.setYRot(-90.0F);
+						mc.player.setXRot(15.0F);
+					}
+				}
+			}
+			case MEASURE -> {
+				if (FLY > 0 && mc.player != null) {
+					mc.player.getAbilities().flying = true;
+					mc.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+					mc.player.setPos(mc.player.getX() + FLY, 160, mc.player.getZ());
 				}
 			}
 			default -> {
@@ -103,7 +119,7 @@ public final class ClientBenchmark {
 		if (frame >= 0) samples[frame] = now - lastFrame;
 		lastFrame = now;
 		frame++;
-		if (mc.player != null) {
+		if (mc.player != null && FLY <= 0) {
 			mc.player.setYRot(yaw0 + frame * 0.25F);
 			mc.player.setXRot(10.0F);
 		}
@@ -117,6 +133,14 @@ public final class ClientBenchmark {
 			Zenith.LOGGER.info("[CBENCH] frames={} avgFps={} avg={} ms p50={} ms p99={} ms (1% low fps={}) max={} ms",
 				s.length, String.format("%.1f", 1000.0 / avgMs), String.format("%.3f", avgMs), ms(s[s.length / 2]), ms(s[(int) (s.length * 0.99)]),
 				String.format("%.1f", 1e9 / s[(int) (s.length * 0.99)]), ms(s[s.length - 1]));
+			int over16 = 0, over33 = 0, over50 = 0;
+			for (long v : s) {
+				if (v > 16_666_667L) over16++;
+				if (v > 33_333_333L) over33++;
+				if (v > 50_000_000L) over50++;
+			}
+			Zenith.LOGGER.info("[CBENCH] stutter: {} frames > 16.7 ms, {} > 33 ms, {} > 50 ms; p99.9={} ms", over16, over33, over50,
+				ms(s[(int) (s.length * 0.999)]));
 			long[] g = gcTotals();
 			Zenith.LOGGER.info("[CBENCH] gc during measure: {} collections, {} ms; render thread allocated {} KB/frame",
 				g[0] - gcCount0, g[1] - gcTime0, String.format("%.1f", (allocated() - alloc0) / 1024.0 / FRAMES));

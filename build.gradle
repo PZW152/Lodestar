@@ -20,6 +20,7 @@ loom {
 			vmArgs "-Dzenith.bench=true", "-Xms4G"
 			if (project.hasProperty("allOff")) vmArg "-Dzenith.allOff=true"
 			if (project.hasProperty("genOnly")) vmArg "-Dzenith.bench.genOnly=true"
+			if (project.hasProperty("radius")) vmArg "-Dzenith.bench.radius=${project.property('radius')}"
 			if (project.hasProperty("verify")) vmArg "-Dzenith.verify=true"
 			if (project.hasProperty("scenario")) vmArg "-Dzenith.bench.scenario=${project.property('scenario')}"
 			if (project.hasProperty("audit")) vmArg "-Dzenith.audit=true"
@@ -36,6 +37,8 @@ loom {
 			if (project.hasProperty("jvmExtra")) project.property("jvmExtra").toString().split(" ").each { vmArg it }
 			if (project.hasProperty("verify")) vmArg "-Dzenith.verify=true"
 			if (project.hasProperty("gui")) vmArg "-Dzenith.clientBench.gui=${project.property('gui')}"
+			if (project.hasProperty("fly")) vmArg "-Dzenith.clientBench.fly=${project.property('fly')}"
+			if (project.hasProperty("frames")) vmArg "-Dzenith.clientBench.frames=${project.property('frames')}"
 			if (project.hasProperty("allOff")) vmArg "-Dzenith.allOff=true"
 			if (project.hasProperty("jfr")) vmArg "-XX:StartFlightRecording=filename=${project.property('jfr')},settings=profile"
 			ideConfigGenerated false

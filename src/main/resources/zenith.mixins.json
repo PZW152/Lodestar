@@ -41,11 +41,25 @@
 		"entity.collisions.EntityCollidersMixin",
 		"entity.collisions.LevelSupportingBlockMixin",
 		"entity.in_wall.EntityInWallMixin",
+		"nbt.bulk_arrays.IntArrayTagMixin",
+		"nbt.bulk_arrays.IntArrayTagTypeMixin",
+		"nbt.bulk_arrays.LongArrayTagMixin",
+		"nbt.bulk_arrays.LongArrayTagTypeMixin",
 		"network.varint.VarIntMixin",
 		"shapes.cube_coords.CubeVoxelShapeMixin",
 		"world.chunk_access.ServerChunkCacheMixin",
+		"world.chunk_io.IOWorkerMixin",
+		"world.chunk_io.PendingStoreMixin",
+		"world.chunk_io.RegionFileAccess",
+		"world.chunk_io.RegionFileMixin",
+		"world.chunk_io.RegionFileStorageAccess",
+		"world.chunk_io.RegionFileVersionMixin",
 		"world.entity_lookup.EntitySectionStorageMixin",
-		"world.palette_no_lock.PalettedContainerMixin"
+		"world.forceload_parallel.ForceLoadCommandMixin",
+		"world.incremental_autosave.ChunkMapAutosaveMixin",
+		"world.incremental_autosave.MinecraftServerAutosaveMixin",
+		"world.palette_no_lock.PalettedContainerMixin",
+		"world.parallel_features.ChunkStatusTasksMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -23,6 +23,29 @@ overrideWidth:1600
 overrideHeight:900
 startedCleanly:true
 OPT
+# MAX=true: every vanilla graphics option at its maximum (render/simulation distance 32, 15x15 biome blend, 500%
+# entity distance, Fabulous-style improved transparency, 8x anisotropic filtering, all particles, clouds 128)
+if [ "${MAX:-false}" = true ]; then
+	sed -i 's/^renderDistance:24/renderDistance:32/; s/^simulationDistance:8/simulationDistance:32/' "$R/options.txt"
+	cat >> "$R/options.txt" <<'OPT'
+version:5136
+graphicsPreset:"custom"
+biomeBlendRadius:7
+entityDistanceScaling:5.0
+improvedTransparency:true
+improvedFog:true
+cutoutLeaves:true
+ao:true
+entityShadows:true
+renderClouds:"true"
+cloudRange:128
+particles:0
+mipmapLevels:4
+maxAnisotropyBit:3
+textureFiltering:2
+weatherRadius:10
+OPT
+fi
 [ "${VSYNC:-false}" = true ] && sed -i 's/^enableVsync:false/enableVsync:true/' "$R/options.txt"
 ./gradlew --no-daemon -q runBenchClient "$@" > "cbench-$label.log" 2>&1 || true
 grep "\[CBENCH\]" "cbench-$label.log" | sed "s/^/[$label] /" || tail -40 "cbench-$label.log"

@@ -44,6 +44,10 @@ public final class ServerBenchmark {
 
 	public static void onTickEnd(MinecraftServer server) {
 		long dt = System.nanoTime() - tickStart;
+		if (SCENARIO.equals("io")) {
+			IoBenchmark.tick(server, dt);
+			return;
+		}
 		switch (phase) {
 			case START -> {
 				int r = RADIUS_BLOCKS;
@@ -52,11 +56,12 @@ public final class ServerBenchmark {
 				run(server, "gamerule spawn_mobs false");
 				run(server, "time set 18000");
 				genStart = System.nanoTime();
-				// forceload is capped at 256 chunks per command: add the square as four quadrants
-				run(server, "forceload add " + (-r) + " " + (-r) + " -1 -1");
-				run(server, "forceload add 0 " + (-r) + " " + (r - 1) + " -1");
-				run(server, "forceload add " + (-r) + " 0 -1 " + (r - 1));
-				run(server, "forceload add 0 0 " + (r - 1) + " " + (r - 1));
+				// forceload is capped at 256 chunks per command: add the square in 16x16-chunk tiles
+				for (int x = -r; x < r; x += 256) {
+					for (int z = -r; z < r; z += 256) {
+						run(server, "forceload add " + x + " " + z + " " + Math.min(x + 255, r - 1) + " " + Math.min(z + 255, r - 1));
+					}
+				}
 				phase = Phase.GENERATING;
 			}
 			case GENERATING -> {
