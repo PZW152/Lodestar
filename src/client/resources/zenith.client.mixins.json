@@ -4,10 +4,21 @@
 	"plugin": "dev.zenith.ZenithMixinPlugin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"bugfix.spectator_overlays.HudSpectatorOverlayMixin",
 		"core.MinecraftBenchMixin",
+		"core.MinecraftInputAccessor",
+		"core.MouseHandlerAccessor",
+		"gui.strata.GuiRenderStateMixin",
+		"gui.strata.GuiRenderStateNodeMixin",
+		"input.ime.KeyboardHandlerImeMixin",
+		"input.ime.TextInputManagerMixin",
+		"input.ime.WindowFocusImeMixin",
+		"input.mouse_coalesce.SDLEventHandlerMixin",
 		"network.fast_ip_ping.ServerNameResolverMixin",
 		"render.background_fps.FramerateLimitTrackerMixin",
-		"render.section_draws.LevelRendererMixin"
+		"render.section_draws.LevelRendererMixin",
+		"render.uber_lookup.CompiledSectionMeshMixin",
+		"render.uber_lookup.UberGpuBufferMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

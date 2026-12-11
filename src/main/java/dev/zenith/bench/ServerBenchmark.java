@@ -190,6 +190,19 @@ public final class ServerBenchmark {
 		int eggsLeft = 0;
 		for (var pos : EGGS) if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.TURTLE_EGG)) eggsLeft++;
 		dev.zenith.util.Verify.report();
+		// MC-2025 probe: save + reload every mob, count bounding boxes that change
+		int checked = 0, drifted = 0;
+		for (var e : level.getAllEntities()) {
+			if (!(e instanceof net.minecraft.world.entity.Mob) || e.isPassenger()) continue;
+			var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+			e.saveWithoutId(out);
+			var copy = e.getType().create(level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+			if (copy == null) continue;
+			copy.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
+			checked++;
+			if (!copy.getBoundingBox().equals(e.getBoundingBox())) drifted++;
+		}
+		Zenith.LOGGER.info("[BENCH] MC-2025 reload probe: mobs={} boundingBoxChangedOnReload={}", checked, drifted);
 		Zenith.LOGGER.info("[BENCH] behaviour: villagers={} withJobSite={} turtleEggsLeft={}/{} mobsInWall={} belowWorld={}",
 			villagers, employed, eggsLeft, EGGS.size(), inWall, belowWorld);
 		Zenith.LOGGER.info("[BENCH] entities={} ticks={} avg={} ms p50={} ms p95={} ms p99={} ms max={} ms",

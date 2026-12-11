@@ -3,6 +3,7 @@ plugins {
 }
 
 loom {
+	accessWidenerPath = file("src/main/resources/zenith.accesswidener")
 	splitEnvironmentSourceSets()
 	mods {
 		"zenith" {
@@ -32,6 +33,8 @@ loom {
 			vmArgs "-Dzenith.clientBench=true", "-Dzenith.unfocusedFps=100000"
 			programArgs "--quickPlaySingleplayer", "bench"
 			if (project.hasProperty("audit")) vmArg "-Dzenith.audit=true"
+			if (project.hasProperty("verify")) vmArg "-Dzenith.verify=true"
+			if (project.hasProperty("gui")) vmArg "-Dzenith.clientBench.gui=${project.property('gui')}"
 			if (project.hasProperty("allOff")) vmArg "-Dzenith.allOff=true"
 			if (project.hasProperty("jfr")) vmArg "-XX:StartFlightRecording=filename=${project.property('jfr')},settings=profile"
 			ideConfigGenerated false

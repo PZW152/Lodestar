@@ -15,6 +15,8 @@ public final class ClientBenchmark {
 	private static final int FRAMES = Integer.getInteger("zenith.clientBench.frames", 3000);
 	private static final int SETTLE_TICKS = 100;
 	private static final int MAX_WAIT_TICKS = 2400;
+	/** none | f3 | chat | creative | inventory */
+	private static final String GUI = System.getProperty("zenith.clientBench.gui", "none");
 
 	private enum Phase { WAIT_WORLD, WAIT_CHUNKS, SETTLE, MEASURE, DONE }
 
@@ -57,6 +59,7 @@ public final class ClientBenchmark {
 				}
 			}
 			case SETTLE -> {
+				if (ticks == 0) setupGui(mc);
 				if (++ticks >= SETTLE_TICKS) {
 					phase = Phase.MEASURE;
 					frame = -1;
@@ -88,7 +91,30 @@ public final class ClientBenchmark {
 			Zenith.LOGGER.info("[CBENCH] frames={} avgFps={} avg={} ms p50={} ms p99={} ms (1% low fps={}) max={} ms",
 				s.length, String.format("%.1f", 1000.0 / avgMs), String.format("%.3f", avgMs), ms(s[s.length / 2]), ms(s[(int) (s.length * 0.99)]),
 				String.format("%.1f", 1e9 / s[(int) (s.length * 0.99)]), ms(s[s.length - 1]));
+			InputBenchmark.run(mc);
+			dev.zenith.util.Verify.report();
 			mc.stop();
+		}
+	}
+
+	private static void setupGui(Minecraft mc) {
+		Zenith.LOGGER.info("[CBENCH] gui scenario: {}", GUI);
+		switch (GUI) {
+			case "f3" -> mc.debugEntries.setOverlayVisible(true);
+			case "chat" -> {
+				for (int i = 0; i < 100; i++) {
+					mc.gui.hud.getChat().addClientSystemMessage(net.minecraft.network.chat.Component.literal(
+						"<Player" + (i % 7) + "> message number " + i + " with some longer text that will wrap across lines in the chat box \u00a7a colour \u00a7r and more words"));
+				}
+				mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false));
+			}
+			case "creative" -> {
+				mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);
+				mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
+			}
+			case "inventory" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+			default -> {
+			}
 		}
 	}
 

@@ -22,6 +22,7 @@
 		"entity.collision_shape.BlockCollisionFlagMixin",
 		"entity.collision_shape.BlockStateBaseCollisionMixin",
 		"entity.collisions.BlockCollisionsMixin",
+		"entity.in_wall.EntityInWallMixin",
 		"network.varint.VarIntMixin",
 		"shapes.cube_coords.CubeVoxelShapeMixin",
 		"world.chunk_access.ServerChunkCacheMixin",
