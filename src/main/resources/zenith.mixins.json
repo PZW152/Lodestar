@@ -5,7 +5,6 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"ai.brain.BrainMixin",
-		"ai.brain_flat.BrainMixin",
 		"ai.gate_behavior.GateBehaviorMixin",
 		"ai.gate_behavior.ShufflingListAccessor",
 		"ai.path_neighbors.LevelChunkSectionMixin",

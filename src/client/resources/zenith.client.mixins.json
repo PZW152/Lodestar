@@ -50,6 +50,7 @@
 		"render.entity_culling.RenderSectionStampMixin",
 		"render.feature_groups.RenderTypeFeatureRendererMixin",
 		"render.fluid_faces.FluidRendererMixin",
+		"render.gpu_poll.VulkanCommandEncoderMixin",
 		"render.gpu_upload.DynamicGpuDataStorageMappedMixin",
 		"render.gpu_upload.DynamicGpuDataStorageNonMappedMixin",
 		"render.particle_extract.QuadParticleGroupMixin",
