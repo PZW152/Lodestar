@@ -4,8 +4,7 @@ Lodestar works through the whole game: server ticks, chunk generation and saving
 
 **Requirements:** Minecraft 26.4, Fabric Loader 0.20.1+, Java 25. Fabric API is **not** needed.
 
-> [!IMPORTANT]
-> **Convert your worlds back before removing Lodestar.** Lodestar stores chunks in its own compressed region format (`.zr`, 34% smaller), which vanilla cannot read. Before removing the mod, set `world.region_format=false` in `config/lodestar.properties` and open each world once: every `.zr` file converts back to vanilla `.mca`. Existing worlds convert to the new format automatically the first time you open them.
+> ⚠️ **Convert your worlds back before removing Lodestar.** Lodestar stores chunks in its own compressed region format (`.zr`, 34% smaller), which vanilla cannot read. Before removing the mod, set `world.region_format=false` in `config/lodestar.properties` and open each world once: every `.zr` file converts back to vanilla `.mca`. Existing worlds convert to the new format automatically the first time you open them.
 
 ## Results
 
@@ -50,8 +49,7 @@ Lodestar（北辰）從遊戲的每一層下手：伺服器每刻的計算、區
 
 **需求：** Minecraft 26.4、Fabric Loader 0.20.1 以上、Java 25。**不需要** Fabric API。
 
-> [!IMPORTANT]
-> **移除前要先轉回原版存檔格式。** Lodestar 用自己的壓縮區域檔（`.zr`，小 34%）儲存區塊，原版讀不懂。移除模組前，把 `config/lodestar.properties` 的 `world.region_format` 改成 `false`，每個世界用 Lodestar 開一次，所有 `.zr` 會自動轉回原版的 `.mca`。舊世界第一次開啟時會自動轉成新格式。
+> ⚠️ **移除前要先轉回原版存檔格式。** Lodestar 用自己的壓縮區域檔（`.zr`，小 34%）儲存區塊，原版讀不懂。移除模組前，把 `config/lodestar.properties` 的 `world.region_format` 改成 `false`，每個世界用 Lodestar 開一次，所有 `.zr` 會自動轉回原版的 `.mca`。舊世界第一次開啟時會自動轉成新格式。
 
 ### 實測
 
