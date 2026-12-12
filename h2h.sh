@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Head-to-head: vanilla vs Fabulously Optimized performance mods vs Zenith. Results: h2h-results.txt
+# Head-to-head: vanilla vs Fabulously Optimized performance mods vs Lodestar. Results: h2h-results.txt
 cd "$(dirname "$0")"
 FO=/d/Claude/zenith-opponents/fo-perf
 LI=/d/Claude/zenith-opponents/lithium
@@ -9,10 +9,10 @@ for round in 1 2; do
   for sc in none mobs f3 chat; do
     ./cbench.sh h_${sc}_van$round -PallOff -Pgui=$sc >/dev/null 2>&1; row cbench-h_${sc}_van$round.log "client $sc vanilla r$round"
     MODS=$FO ./cbench.sh h_${sc}_fo$round -PallOff -Pgui=$sc >/dev/null 2>&1; row cbench-h_${sc}_fo$round.log "client $sc fo r$round"
-    ./cbench.sh h_${sc}_zen$round -Pgui=$sc >/dev/null 2>&1; row cbench-h_${sc}_zen$round.log "client $sc zenith r$round"
+    ./cbench.sh h_${sc}_zen$round -Pgui=$sc >/dev/null 2>&1; row cbench-h_${sc}_zen$round.log "client $sc lodestar r$round"
   done
   ./bench.sh hs_van$round -PallOff >/dev/null 2>&1; echo "server vanilla r$round $(grep -o 'avg=[0-9.]* ms p50=[0-9.]* ms p95=[0-9.]* ms' bench-hs_van$round.log)" >> $out
   MODS=$LI ./bench.sh hs_li$round -PallOff >/dev/null 2>&1; echo "server lithium r$round $(grep -o 'avg=[0-9.]* ms p50=[0-9.]* ms p95=[0-9.]* ms' bench-hs_li$round.log)" >> $out
-  ./bench.sh hs_zen$round >/dev/null 2>&1; echo "server zenith r$round $(grep -o 'avg=[0-9.]* ms p50=[0-9.]* ms p95=[0-9.]* ms' bench-hs_zen$round.log)" >> $out
+  ./bench.sh hs_zen$round >/dev/null 2>&1; echo "server lodestar r$round $(grep -o 'avg=[0-9.]* ms p50=[0-9.]* ms p95=[0-9.]* ms' bench-hs_zen$round.log)" >> $out
 done
 echo DONE >> $out

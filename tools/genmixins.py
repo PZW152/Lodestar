@@ -1,4 +1,4 @@
-"""Regenerates the mixin lists in zenith(.client).mixins.json from the source tree."""
+"""Regenerates the mixin lists in lodestar(.client).mixins.json from the source tree."""
 import json, os, re
 def scan(src_root, pkg):
     base = os.path.join(src_root, *pkg.split("."))
@@ -11,8 +11,8 @@ def scan(src_root, pkg):
             rel = os.path.relpath(os.path.join(d, f[:-5]), base).replace(os.sep, ".")
             out.append(rel)
     return sorted(out)
-for json_path, src, pkg, key in [("src/main/resources/zenith.mixins.json", "src/main/java", "dev.zenith.mixin", "mixins"),
-                                  ("src/client/resources/zenith.client.mixins.json", "src/client/java", "dev.zenith.client.mixin", "client")]:
+for json_path, src, pkg, key in [("src/main/resources/lodestar.mixins.json", "src/main/java", "dev.lodestar.mixin", "mixins"),
+                                  ("src/client/resources/lodestar.client.mixins.json", "src/client/java", "dev.lodestar.client.mixin", "client")]:
     cfg = json.load(open(json_path, encoding="utf8"))
     cfg[key] = scan(src, pkg)
     json.dump(cfg, open(json_path, "w", encoding="utf8"), indent="\t")

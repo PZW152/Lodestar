@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Usage: ./bench.sh [label] [extra gradle args...]   e.g. ./bench.sh base -PallOff   ./bench.sh zenith
-# Snapshots the current sources into ../zenith-bench and runs the dedicated-server benchmark there,
+# Usage: ./bench.sh [label] [extra gradle args...]   e.g. ./bench.sh base -PallOff   ./bench.sh lodestar
+# Snapshots the current sources into ../lodestar-bench and runs the dedicated-server benchmark there,
 # so editing can continue while it runs. Results: bench-<label>.log (grep [BENCH]).
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 label="${1:-run}"; shift || true
-B="$here/../zenith-bench-$label"
+B="$here/../lodestar-bench-$label"
 rm -rf "$B"; mkdir -p "$B/run-bench"
 cp -r "$here/src" "$here/gradle" "$here/gradlew" "$here/build.gradle" "$here/settings.gradle" "$here/gradle.properties" "$B/"
 cp "$here/run-bench/eula.txt" "$here/run-bench/server.properties" "$B/run-bench/"

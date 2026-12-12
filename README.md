@@ -1,15 +1,17 @@
-# Zenith
+# Lodestar 北辰
 
 **Minecraft 26.4 的全面效能最佳化與錯誤修復模組（Fabric）。**
 
-Zenith 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與存檔、地形網格建構、每幀的繪製、GPU 呈現、輸入法與滑鼠、介面。原則是**結果與原版相同**：每一項改動都對照 26.4 原始碼撰寫，能自動比對的都在 `-Pverify` 模式下與原版演算法逐次比對。另附一組看起來像原版本來就該有的便利功能（動態光源、縮放、飽和度顯示等），每一項都能單獨關閉。
+> 「為政以德，譬如北辰，居其所而眾星共之。」原版的規則留在原處不動，周圍的一切都變快。
+
+Lodestar 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與存檔、地形網格建構、每幀的繪製、GPU 呈現、輸入法與滑鼠、介面。原則是**結果與原版相同**：每一項改動都對照 26.4 原始碼撰寫，能自動比對的都在 `-Pverify` 模式下與原版演算法逐次比對。另附一組看起來像原版本來就該有的便利功能（動態光源、縮放、飽和度顯示等），每一項都能單獨關閉。
 
 | | |
 |---|---|
 | 遊戲版本 | Minecraft Java 26.4 |
 | 載入器 | Fabric Loader 0.20.1 以上（**不需要** Fabric API） |
 | Java | 25 |
-| 下載 | [Releases](https://github.com/PZW152/Zenith/releases) |
+| 下載 | [Modrinth](https://modrinth.com/mod/lodestar)、[GitHub Releases](https://github.com/PZW152/Lodestar/releases) |
 
 ## 目錄
 
@@ -24,21 +26,24 @@ Zenith 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與�
 ## 安裝與移除
 
 1. 安裝 Minecraft 26.4 的 [Fabric Loader](https://fabricmc.net/use/)。
-2. 從 [Releases](https://github.com/PZW152/Zenith/releases) 下載最新的 `zenith-<版本>.jar`，放進 `.minecraft/mods`。
-3. 第一次啟動後會產生 `config/zenith.properties`，列出每一項功能；把某一項改成 `false` 就能單獨關閉。
+2. 從 [Releases](https://github.com/PZW152/Lodestar/releases) 下載最新的 `lodestar-<版本>.jar`，放進 `.minecraft/mods`。
+3. 第一次啟動後會產生 `config/lodestar.properties`，列出每一項功能；把某一項改成 `false` 就能單獨關閉。
 
 > [!IMPORTANT]
-> **移除 Zenith 之前要先轉回原版存檔格式。** Zenith 用自己的區域檔格式（`.zr`）儲存區塊，原版讀不懂。移除前把 `config/zenith.properties` 的 `world.region_format` 改成 `false`，用 Zenith 開一次世界，所有 `.zr` 會自動轉回原版的 `.mca`，之後才能拿掉模組。直接移除的話，原版會把這些區塊當成不存在而重新生成地形。
+> **移除 Lodestar 之前要先轉回原版存檔格式。** Lodestar 用自己的區域檔格式（`.zr`）儲存區塊，原版讀不懂。移除前把 `config/lodestar.properties` 的 `world.region_format` 改成 `false`，用 Lodestar 開一次世界，所有 `.zr` 會自動轉回原版的 `.mca`，之後才能拿掉模組。直接移除的話，原版會把這些區塊當成不存在而重新生成地形。
 >
-> 反方向不用處理：舊世界第一次用 Zenith 開啟時會自動轉成新格式。
+> 反方向不用處理：舊世界第一次用 Lodestar 開啟時會自動轉成新格式。
+
+> [!NOTE]
+> **v0.20.0 起由 Zenith 改名為 Lodestar。** 從舊版升級時直接換掉 jar 即可：`config/zenith.properties` 的設定會自動沿用並另存成 `lodestar.properties`，`.zr` 存檔格式不變。只有縮放鍵若改過按鍵，需要在「控制」裡重新設定一次。
 
 ## 成效摘要
 
-測試機：RTX 5070 Laptop、20 執行緒 CPU、Vulkan。原版（`-PallOff`，所有功能關閉）與 Zenith 在同一台機器、同一時段交錯執行。各項標註量測時的版本；之後的版本只會更快或持平，沒有重新量測的就不改數字。
+測試機：RTX 5070 Laptop、20 執行緒 CPU、Vulkan。原版（`-PallOff`，所有功能關閉）與 Lodestar 在同一台機器、同一時段交錯執行。各項標註量測時的版本；之後的版本只會更快或持平，沒有重新量測的就不改數字。
 
 ### 伺服器與世界
 
-| 情境 | 原版 | Zenith | 版本 |
+| 情境 | 原版 | Lodestar | 版本 |
 |---|---|---|---|
 | 600 隻生物、2,116 個區塊，平均每刻耗時（MSPT） | 12.97 ms | 9.14 ms（**−30%**） | v0.2 |
 | 8,000 顆 TNT 連鎖爆炸：伺服器總耗時／最慢一刻 | 19.1 s／1,365 ms | **5.4 s／244 ms** | v0.10 |
@@ -54,19 +59,19 @@ Zenith 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與�
 
 `MAX=true`：視野 32、模擬距離 32、生物群系混合 15×15、實體距離 500%、改良透明度、8× 異向過濾、所有粒子、雲 128 區塊、平滑光照與實體陰影，全部拉到原版最大值。以 20 格／秒向未探索的區域飛行，一路生成區塊、建網格、上傳 GPU，是最吃力的情況。
 
-| 飛行 | 原版 | FO 效能模組¹ | Zenith |
+| 飛行 | 原版 | FO 效能模組¹ | Lodestar |
 |---|---|---|---|
 | 平均 FPS（1% low），3 組 | 59～327（29～111） | 113～153（29.4～29.5） | 336～479（122～157）（v0.6） |
 | 10,000 幀中超過 33 ms 的幀 | 7～2,677 | 809～1,288 | **4～9** |
 | 目前版本，6,000 幀 | | | **564（175）**，p99 幀時間 5.7 ms，最差幀 13.8 ms（v0.18） |
 
-原版與 FO 常常卡在 30 FPS（1% low 正好 29.5），原因是原版幀率限制器的休眠在 Windows 計時器精度下會睡過頭，Zenith 修掉了（見 `client.render.precise_frame_limiter`）。同一版本連跑幾次，平均 FPS 會差到 ±15%，比較時以 1% low 與 p99 為準。
+原版與 FO 常常卡在 30 FPS（1% low 正好 29.5），原因是原版幀率限制器的休眠在 Windows 計時器精度下會睡過頭，Lodestar 修掉了（見 `client.render.precise_frame_limiter`）。同一版本連跑幾次，平均 FPS 會差到 ±15%，比較時以 1% low 與 p99 為準。
 
 ### 與 Fabulously Optimized 的正面對比
 
-¹ 對手是 Fabulously Optimized 26.4 整合包的全部效能模組：Sodium、Lithium、Entity Culling、ImmediatelyFast、FerriteCore、Better Block Entities、More Culling、Debugify、Ixeris。伺服器對手為 Lithium＋FerriteCore。量測於 2026-12-11（Zenith v0.5），各 2 組交錯執行。
+¹ 對手是 Fabulously Optimized 26.4 整合包的全部效能模組：Sodium、Lithium、Entity Culling、ImmediatelyFast、FerriteCore、Better Block Entities、More Culling、Debugify、Ixeris。伺服器對手為 Lithium＋FerriteCore。量測於 2026-12-11（Lodestar v0.5），各 2 組交錯執行。
 
-| 情境（視野 24） | 原版 | FO | Zenith | Zenith 對 FO |
+| 情境（視野 24） | 原版 | FO | Lodestar | Lodestar 對 FO |
 |---|---|---|---|---|
 | 一般畫面，平均 FPS（1% low） | 1,016（433） | 1,166（588） | 1,056（485） | **輸 9%** |
 | 封閉石室、牆外 300 隻生物 | 673（300） | 1,108（499） | 927（371） | **輸 16%** |
@@ -76,11 +81,11 @@ Zenith 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與�
 | GC 後的堆積記憶體 | 722 MB | 734 MB | 664 MB | 少 70 MB |
 | 進入世界耗時 | 11.0～14.0 s | 15.0～17.7 s | 12.5～13.8 s | 快約 2.5 s |
 
-不美化地說：當時伺服器、記憶體與載入時間已追平或勝出，畫質全開的飛行大幅領先；但低畫質的一般畫面與大量實體場景仍輸給 Sodium。Sodium 整個換掉了原版的地形繪製器，Zenith 則保留原版繪製流程、把它的每一段改快或分給多核心。v0.5 之後的改動（包括 v0.11 起把地形繪製清單分給多核心）還沒有重跑這組對比。
+不美化地說：當時伺服器、記憶體與載入時間已追平或勝出，畫質全開的飛行大幅領先；但低畫質的一般畫面與大量實體場景仍輸給 Sodium。Sodium 整個換掉了原版的地形繪製器，Lodestar 則保留原版繪製流程、把它的每一段改快或分給多核心。v0.5 之後的改動（包括 v0.11 起把地形繪製清單分給多核心）還沒有重跑這組對比。
 
 ## 如何保證與原版一致
 
-效能模組最怕「變快了但行為變了」。Zenith 的做法：
+效能模組最怕「變快了但行為變了」。Lodestar 的做法：
 
 - **對照原始碼**：每一項改動都先讀 26.4 的原版實作，確認改寫後的輸入、輸出、順序與副作用都相同，連隨機數的消耗順序也保留。
 - **逐次比對**：以 `-Pverify` 啟動時，每個捷徑都會同時跑一次原版演算法，逐次比對結果，最後印出報告。
@@ -103,11 +108,11 @@ Zenith 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與�
 | 每刻要刻的區塊與順序（`world.ticking_chunks`） | 每刻一次 |
 | 存檔寫入後讀回比對（`world.region_format`） | 5,907 個區塊 |
 
-另外，`-Pscenario=behaviour`（村民＋工作方塊、殭屍＋海龜蛋）各跑 7 次：村民取得工作數原版 32.0、Zenith 31.7；卡牆、掉出世界的生物兩邊都是 0。
+另外，`-Pscenario=behaviour`（村民＋工作方塊、殭屍＋海龜蛋）各跑 7 次：村民取得工作數原版 32.0、Lodestar 31.7；卡牆、掉出世界的生物兩邊都是 0。
 
 ## 功能
 
-設定鍵就是 `config/zenith.properties` 裡的名稱；`client.` 開頭的只在用戶端生效，其餘在伺服器端（單人遊戲的內建伺服器同樣適用）。
+設定鍵就是 `config/lodestar.properties` 裡的名稱；`client.` 開頭的只在用戶端生效，其餘在伺服器端（單人遊戲的內建伺服器同樣適用）。
 
 ### 原版風味功能
 
@@ -139,7 +144,7 @@ Zenith 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與�
 | `client.input.ime` | **中文輸入法修復**。組字中按 Enter、Backspace、Esc、方向鍵只交給輸入法，不會同時送出訊息、刪字或關閉視窗；關閉輸入框或視窗失焦時清掉殘留的組字。 |
 | `client.input.mouse_coalesce` | **高回報率滑鼠**。4000～8000 Hz 滑鼠每秒產生數千個移動事件，同一批連續的移動合併成一個處理，鏡頭轉動量逐位相同。 |
 | `client.render.precise_frame_limiter` | **幀率上限不再卡 30 FPS**。原版幀率限制器的休眠在 Windows 預設 15.6 ms 計時器精度下會睡成 16～31 ms（視窗被遮住時特別明顯），改用高精度可等待計時器。飛行測試中超過 33 ms 的幀從最多 2,677 個降到 4～9 個。 |
-| `client.render.background_fps` | 開啟原版「閒置時降低幀率」時，視窗失焦也降到 30 FPS（`-Dzenith.unfocusedFps=` 可調）。 |
+| `client.render.background_fps` | 開啟原版「閒置時降低幀率」時，視窗失焦也降到 30 FPS（`-Dlodestar.unfocusedFps=` 可調）。 |
 | `client.render.dxgi_latency` | 開垂直同步時，DXGI 只排 1 幀（等同驅動的低延遲模式），從滑鼠到畫面少等最多兩個更新週期。關閉垂直同步時不變。 |
 | `client.render.dxgi_blit_targets` | **修正 Windows 上的畫面撕裂**：原版只有一張 Vulkan／D3D12 共用貼圖，下一幀可能在上一幀還沒複製完時就寫入。改成每個後緩衝區各一張，代價是多約 16 MB 顯示記憶體（1080p）。 |
 | `client.render.pipeline_cache` | Vulkan 管線快取存到硬碟，下次啟動不必重新編譯（118 個管線 185 ms → 26 ms），主要在驅動更新後有感。 |
@@ -246,7 +251,7 @@ Zenith 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與�
 
 每一項都先在 26.4 原始碼確認錯誤仍然存在才修；能自動化重現的用 `-Pscenario=bugs` 實測。
 
-| 設定鍵 | Mojira | 修正內容 | 實測（原版 → Zenith） |
+| 設定鍵 | Mojira | 修正內容 | 實測（原版 → Lodestar） |
 |---|---|---|---|
 | `bugfix` | MC-206922 | 被閃電擊殺的生物，掉落物下一刻又被同一道閃電燒掉 | 10 隻雞的掉落物 0 → 17 |
 | `bugfix` | MC-93018 | 餵肉給野狼會冒愛心，但永遠不能繁殖 | 進入求偶狀態 是 → 否 |
@@ -265,13 +270,13 @@ Zenith 從遊戲的每一層下手：伺服器每刻的計算、區塊生成與�
 | `client.bugfix.spectator_overlays` | MC-215531、MC-217716 | 旁觀者仍看到南瓜頭遮罩與噁心效果 | 原始碼對照 |
 | `client.bugfix.mining` | MC-176559 | 經驗修補讓工具耐久改變時，挖到一半的方塊進度歸零 | 原始碼對照 |
 | `client.bugfix.respawn_hotbar` | MC-143474 | 重生或換維度後快捷欄跳回第一格 | 原始碼對照 |
-| `client.bugfix.telemetry` | MC-237493 | 原版必要遙測無法關閉；Zenith 全部關閉 | 原始碼對照 |
+| `client.bugfix.telemetry` | MC-237493 | 原版必要遙測無法關閉；Lodestar 全部關閉 | 原始碼對照 |
 
 另外，`client.render.dxgi_blit_targets`（畫面撕裂）、`client.input.ime`（輸入法）、`client.render.precise_frame_limiter`（卡 30 FPS）、`client.render.feature_groups`（平方級浪費）也是錯誤修正，見上方功能說明。
 
 **已確認 Mojang 在 26.4 修好的**：MC-2025、MC-93384、MC-231743、MC-90683、MC-112730、MC-69216、MC-81773、MC-129909、MC-206705、MC-12829、MC-55347、MC-183776、MC-214147、MC-232869。
 
-**刻意沒有修的**：Debugify 清單 64 項已全部對照 26.4 原始碼。其餘未修的包括只發生在 macOS／Linux 的鍵盤問題（MC-22882、MC-59810、MC-122477）、需要重寫群體 AI 的 MC-183990、修了會讓動畫跳格的 MC-199467、行為定義有爭議的 MC-100991、MC-160095、MC-223153，以及需要實機操作才能確認的十餘項。Mojira 上有數千筆已知錯誤，Zenith 不宣稱全部修完。
+**刻意沒有修的**：Debugify 清單 64 項已全部對照 26.4 原始碼。其餘未修的包括只發生在 macOS／Linux 的鍵盤問題（MC-22882、MC-59810、MC-122477）、需要重寫群體 AI 的 MC-183990、修了會讓動畫跳格的 MC-199467、行為定義有爭議的 MC-100991、MC-160095、MC-223153，以及需要實機操作才能確認的十餘項。Mojira 上有數千筆已知錯誤，Lodestar 不宣稱全部修完。
 
 **檢查過、原版已經夠好而不動的**：方塊狀態鄰居表與目標選擇器（已是最佳寫法）、地形雜訊（26.4 已改為批次取樣）、光照引擎（1.20 起已是新引擎，跨區塊傳播無法分區平行）、DXGI 的第二次複製（無法跨 API 共用後緩衝區，成本極小）。
 
@@ -290,13 +295,13 @@ JVM 本身的設定模組改不了，要在啟動器的 JVM 參數欄設定。�
 ./gradlew build
 ```
 
-產物在 `build/libs/zenith-<版本>.jar`。
+產物在 `build/libs/lodestar-<版本>.jar`。
 
 測試工具（Git Bash）：`bench.sh` 啟動專用伺服器，`cbench.sh` 啟動用戶端，結果寫到 `bench-<名稱>.log`／`cbench-<名稱>.log`。
 
 ```bash
 ./bench.sh base -PallOff                          # 伺服器，所有功能關閉（原版基準）
-./bench.sh z                                      # 伺服器，Zenith
+./bench.sh z                                      # 伺服器，Lodestar
 ./bench.sh v -Pverify                             # 與原版逐次比對，結束時印出報告
 ./bench.sh v -Pverify -Pscenario=behaviour        # 村民與殭屍的行為一致性
 ./bench.sh b -Pscenario=bugs                      # 錯誤修復實測
@@ -310,8 +315,8 @@ MAX=true ./cbench.sh z -Pfly=1.0 -Pframes=6000    # 畫質全開，以 20 格／
 
 任何指令加上 `-Pjfr=路徑` 會同時錄製 JFR，可用 `python tools/jfrtop.py 檔案.jfr "Server thread"` 查看熱點；`-PjvmExtra=` 可傳入 JVM 參數做實驗。新增或刪除 Mixin 後執行 `python tools/genmixins.py` 重新產生設定檔。
 
-各版本的改動與量測見 [Releases](https://github.com/PZW152/Zenith/releases)。
+各版本的改動與量測見 [Releases](https://github.com/PZW152/Lodestar/releases)。
 
 ## 授權
 
-[MIT](LICENSE)。本倉庫只包含 Zenith 自己的程式碼，不含 Minecraft 原始碼或其他模組。發佈的 jar 內含 [zstd-jni](https://github.com/luben/zstd-jni)（BSD 2-Clause）。
+[MIT](LICENSE)。本倉庫只包含 Lodestar 自己的程式碼，不含 Minecraft 原始碼或其他模組。發佈的 jar 內含 [zstd-jni](https://github.com/luben/zstd-jni)（BSD 2-Clause）。

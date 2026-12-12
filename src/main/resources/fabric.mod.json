@@ -1,20 +1,33 @@
 {
 	"schemaVersion": 1,
-	"id": "zenith",
+	"id": "lodestar",
 	"version": "${version}",
-	"name": "Zenith",
-	"description": "Vanilla-faithful performance optimization and bug fixes for Minecraft 26.4.",
-	"authors": ["PZW152"],
+	"name": "Lodestar",
+	"description": "Performance optimization and bug fixes for every layer of Minecraft 26.4, with results identical to vanilla.",
+	"authors": [
+		"PZW152"
+	],
+	"contact": {
+		"homepage": "https://modrinth.com/mod/lodestar",
+		"sources": "https://github.com/PZW152/Lodestar",
+		"issues": "https://github.com/PZW152/Lodestar/issues"
+	},
 	"license": "MIT",
+	"icon": "assets/lodestar/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["dev.zenith.Zenith"]
+		"main": [
+			"dev.lodestar.Lodestar"
+		]
 	},
 	"mixins": [
-		"zenith.mixins.json",
-		{ "config": "zenith.client.mixins.json", "environment": "client" }
+		"lodestar.mixins.json",
+		{
+			"config": "lodestar.client.mixins.json",
+			"environment": "client"
+		}
 	],
-	"accessWidener": "zenith.accesswidener",
+	"accessWidener": "lodestar.accesswidener",
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.4",

@@ -3,10 +3,10 @@ plugins {
 }
 
 loom {
-	accessWidenerPath = file("src/main/resources/zenith.accesswidener")
+	accessWidenerPath = file("src/main/resources/lodestar.accesswidener")
 	splitEnvironmentSourceSets()
 	mods {
-		"zenith" {
+		"lodestar" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -15,33 +15,33 @@ loom {
 		configureEach { vmArgs "-Xmx4G" }
 		benchServer {
 			server()
-			configName = "Zenith Bench Server"
+			configName = "Lodestar Bench Server"
 			runDir = "run-bench"
-			vmArgs "-Dzenith.bench=true", "-Xms4G"
-			if (project.hasProperty("allOff")) vmArg "-Dzenith.allOff=true"
-			if (project.hasProperty("genOnly")) vmArg "-Dzenith.bench.genOnly=true"
-			if (project.hasProperty("radius")) vmArg "-Dzenith.bench.radius=${project.property('radius')}"
-			if (project.hasProperty("verify")) vmArg "-Dzenith.verify=true"
-			if (project.hasProperty("scenario")) vmArg "-Dzenith.bench.scenario=${project.property('scenario')}"
-			if (project.hasProperty("tnt")) vmArg "-Dzenith.bench.tnt=${project.property('tnt')}"
-			if (project.hasProperty("audit")) vmArg "-Dzenith.audit=true"
+			vmArgs "-Dlodestar.bench=true", "-Xms4G"
+			if (project.hasProperty("allOff")) vmArg "-Dlodestar.allOff=true"
+			if (project.hasProperty("genOnly")) vmArg "-Dlodestar.bench.genOnly=true"
+			if (project.hasProperty("radius")) vmArg "-Dlodestar.bench.radius=${project.property('radius')}"
+			if (project.hasProperty("verify")) vmArg "-Dlodestar.verify=true"
+			if (project.hasProperty("scenario")) vmArg "-Dlodestar.bench.scenario=${project.property('scenario')}"
+			if (project.hasProperty("tnt")) vmArg "-Dlodestar.bench.tnt=${project.property('tnt')}"
+			if (project.hasProperty("audit")) vmArg "-Dlodestar.audit=true"
 			if (project.hasProperty("jfr")) vmArg "-XX:StartFlightRecording=filename=${project.property('jfr')},settings=profile"
 			ideConfigGenerated false
 		}
 		benchClient {
 			client()
-			configName = "Zenith Bench Client"
+			configName = "Lodestar Bench Client"
 			runDir = "run-client-bench"
-			vmArgs "-Dzenith.clientBench=true", "-Dzenith.unfocusedFps=100000"
+			vmArgs "-Dlodestar.clientBench=true", "-Dlodestar.unfocusedFps=100000"
 			programArgs "--quickPlaySingleplayer", "bench"
-			if (project.hasProperty("audit")) vmArg "-Dzenith.audit=true"
+			if (project.hasProperty("audit")) vmArg "-Dlodestar.audit=true"
 			if (project.hasProperty("jvmExtra")) project.property("jvmExtra").toString().split(" ").each { vmArg it }
-			if (project.hasProperty("verify")) vmArg "-Dzenith.verify=true"
-			if (project.hasProperty("gui")) vmArg "-Dzenith.clientBench.gui=${project.property('gui')}"
-			if (project.hasProperty("showcase")) vmArg "-Dzenith.clientBench.showcase=true"
-			if (project.hasProperty("fly")) vmArg "-Dzenith.clientBench.fly=${project.property('fly')}"
-			if (project.hasProperty("frames")) vmArg "-Dzenith.clientBench.frames=${project.property('frames')}"
-			if (project.hasProperty("allOff")) vmArg "-Dzenith.allOff=true"
+			if (project.hasProperty("verify")) vmArg "-Dlodestar.verify=true"
+			if (project.hasProperty("gui")) vmArg "-Dlodestar.clientBench.gui=${project.property('gui')}"
+			if (project.hasProperty("showcase")) vmArg "-Dlodestar.clientBench.showcase=true"
+			if (project.hasProperty("fly")) vmArg "-Dlodestar.clientBench.fly=${project.property('fly')}"
+			if (project.hasProperty("frames")) vmArg "-Dlodestar.clientBench.frames=${project.property('frames')}"
+			if (project.hasProperty("allOff")) vmArg "-Dlodestar.allOff=true"
 			if (project.hasProperty("jfr")) vmArg "-XX:StartFlightRecording=filename=${project.property('jfr')},settings=profile"
 			ideConfigGenerated false
 		}
@@ -51,7 +51,7 @@ loom {
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	// zstd for the Zenith region format (world.region_format); shipped inside the mod jar
+	// zstd for the Lodestar region format (world.region_format); shipped inside the mod jar
 	implementation "com.github.luben:zstd-jni:1.5.7-6"
 	include "com.github.luben:zstd-jni:1.5.7-6"
 }
