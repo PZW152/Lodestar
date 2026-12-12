@@ -16,15 +16,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Mesh building reads every block of a section and its neighbours many times (face culling, ambient occlusion, fluid
  * heights): each read unpacked the palette index from the bit storage and looked it up in the palette. The copied
- * section is immutable, so each position is decoded at most once and remembered in a flat array; neighbour copies,
- * which are only read along the shared border, decode only those blocks. The copy is shared by the compile tasks of
+ * section is immutable, so once a copy has been read a few thousand times each position is decoded at most once more
+ * and remembered in a flat array; neighbour copies, read only along the shared border, keep the vanilla path. The copy is shared by the compile tasks of
  * up to 27 sections on several threads: a slot is either empty or holds the (immutable, long-published) block state
  * for that position, so a racing thread at worst decodes the same state again.
  */
@@ -33,12 +30,12 @@ public abstract class SectionCopyMixin {
 	@Shadow @Final private @Nullable PalettedContainer<BlockState> section;
 	@Shadow @Final private LevelHeightAccessor levelHeightAccessor;
 
-	@Unique private BlockState[] zenith$flat;
-
-	@Inject(method = "<init>", at = @At("TAIL"))
-	private void zenith$allocate(CallbackInfo ci) {
-		if (this.section != null) this.zenith$flat = new BlockState[4096];
-	}
+	/** Created by the first compile worker that reads this copy often; copies are made on the render thread, which
+	 * must not pay for 16 KB arrays it never reads, and neighbour copies only read along a border never need one. */
+	@Unique private volatile BlockState[] zenith$flat;
+	/** Plain racy counter: an approximate threshold is all it decides. */
+	@Unique private int zenith$reads;
+	@Unique private static final int ZENITH$THRESHOLD = 2048;
 
 	/**
 	 * @author Zenith
@@ -56,6 +53,11 @@ public abstract class SectionCopyMixin {
 
 		try {
 			BlockState[] flat = this.zenith$flat;
+			if (flat == null) {
+				if (++this.zenith$reads < ZENITH$THRESHOLD) return states.get(x & 15, y & 15, z & 15);
+				flat = new BlockState[4096];
+				this.zenith$flat = flat;
+			}
 			int i = (y & 15) << 8 | (z & 15) << 4 | (x & 15);
 			BlockState state = flat[i];
 			if (state == null) {
