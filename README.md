@@ -11,7 +11,7 @@ Lodestar 從遊戲的每一層下手：伺服器每刻的計算、區塊生成�
 | 遊戲版本 | Minecraft Java 26.4 |
 | 載入器 | Fabric Loader 0.20.1 以上（**不需要** Fabric API） |
 | Java | 25 |
-| 下載 | [Modrinth](https://modrinth.com/mod/lodestar)、[GitHub Releases](https://github.com/PZW152/Lodestar/releases) |
+| 下載 | [Modrinth](https://modrinth.com/mod/lodestar-mod)、[GitHub Releases](https://github.com/PZW152/Lodestar/releases) |
 
 ## 目錄
 
