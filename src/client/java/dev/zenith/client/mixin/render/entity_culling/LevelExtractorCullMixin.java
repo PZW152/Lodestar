@@ -30,11 +30,8 @@ public abstract class LevelExtractorCullMixin {
 		}
 	}
 
-	@Inject(method = "isEntityVisible", at = @At("RETURN"), cancellable = true)
-	private void zenith$occlusionCull(Entity entity, Frustum frustum, double camX, double camY, double camZ, float partialTicks, long fade,
-		CallbackInfoReturnable<Boolean> cir) {
-		if (cir.getReturnValueZ() && EntityOcclusion.isOccluded(this.minecraft, this.levelRenderer.viewArea(), entity, camX, camY, camZ)) {
-			cir.setReturnValue(false);
-		}
+	@com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "isEntityVisible", at = @At("RETURN"))
+	private boolean zenith$occlusionCull(boolean visible, Entity entity, Frustum frustum, double camX, double camY, double camZ, float partialTicks, long fade) {
+		return visible && !EntityOcclusion.isOccluded(this.minecraft, this.levelRenderer.viewArea(), entity, camX, camY, camZ);
 	}
 }

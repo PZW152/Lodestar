@@ -72,10 +72,27 @@ public abstract class ServerLevelMixin {
 					int sectionY = chunk.getSectionYFromSectionIndex(sectionIndex);
 					int minYInSection = SectionPos.sectionToBlockCoord(sectionY);
 
+					// per-position bit set (kept current by every write to the section): positions whose block and fluid
+					// both do not random-tick are skipped without reading the palette, exactly the case where vanilla
+					// reads the state and does nothing with it
+					long[] bits = useMask ? ((RandomTickMask.Section) section).zenith$tickBits() : null;
 					for (int i = 0; i < tickSpeed; i++) {
 						BlockPos pos = self.getBlockRandomPos(minX, minYInSection, minZ, 15);
 						profiler.push("randomTick");
-						BlockState blockState = section.getBlockState(pos.getX() - minX, pos.getY() - minYInSection, pos.getZ() - minZ);
+						int lx = pos.getX() - minX, ly = pos.getY() - minYInSection, lz = pos.getZ() - minZ;
+						if (bits != null) {
+							int bit = ly << 8 | lz << 4 | lx;
+							boolean set = (bits[bit >> 6] & 1L << bit) != 0L;
+							if (dev.zenith.util.Verify.ENABLED) {
+								BlockState actual = section.getBlockState(lx, ly, lz);
+								dev.zenith.util.Verify.check("world.random_tick_bits", set == (actual.isRandomlyTicking() || actual.getFluidState().isRandomlyTicking()), () -> actual + " at " + pos);
+							}
+							if (!set) {
+								profiler.pop();
+								continue;
+							}
+						}
+						BlockState blockState = section.getBlockState(lx, ly, lz);
 						if (blockState.isRandomlyTicking()) {
 							blockState.randomTick(self, pos, random);
 						}

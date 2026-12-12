@@ -44,12 +44,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LevelRendererMixin {
 	@Unique private static final ChunkSectionLayer[] ZENITH$LAYERS = ChunkSectionLayer.values();
 	@Unique private final Int2ObjectOpenHashMap<LevelRenderer.ChunkDrawGroup> zenith$groupCache = new Int2ObjectOpenHashMap<>();
-	/** Per layer, up to MEMO recent (key, group) pairs of drawGroupCache: the sections of one layer alternate between a
-	 * handful of GPU buffer heaps, so a single remembered key missed on most sections. */
-	@Unique private static final int MEMO = 8;
-	@Unique private final int[] zenith$memoKey = new int[ZENITH$LAYERS.length * MEMO];
-	@Unique private final LevelRenderer.ChunkDrawGroup[] zenith$memoGroup = new LevelRenderer.ChunkDrawGroup[ZENITH$LAYERS.length * MEMO];
-	@Unique private final int[] zenith$memoNext = new int[ZENITH$LAYERS.length];
+	/** A direct-mapped front for drawGroupCache (same key, same group, updated on every put): the hash map is only
+	 * probed when the slot holds another key. Sections of one layer alternate between many GPU buffer heaps at a high
+	 * view distance, so remembering only the last key missed on most sections. */
+	@Unique private static final int FRONT = 256;
+	@Unique private final int[] zenith$memoKey = new int[FRONT];
+	@Unique private final LevelRenderer.ChunkDrawGroup[] zenith$memoGroup = new LevelRenderer.ChunkDrawGroup[FRONT];
+
+	@Unique
+	private static int zenith$slot(int hash) {
+		return (hash ^ hash >>> 8 ^ hash >>> 16 ^ hash >>> 24) & (FRONT - 1);
+	}
 
 	// per (section, layer) results of the parallel phase, reused between frames
 	@Unique private GpuBuffer[] zenith$vbuf = new GpuBuffer[0], zenith$ibuf = new GpuBuffer[0];
@@ -137,8 +142,7 @@ public abstract class LevelRendererMixin {
 			long now = Util.getMillis();
 			int lastTransparentGroupHash = 0;
 			int formatSizeBytes = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
-			// one memo slot per layer mirroring drawGroupCache for one key: nearly every section of a layer lands in
-			// the same group, so the hash map is only consulted when the key changes. Every put also updates the memo.
+			// direct-mapped front for drawGroupCache, cleared every frame like the map itself
 			int[] memoKey = this.zenith$memoKey;
 			LevelRenderer.ChunkDrawGroup[] memoGroup = this.zenith$memoGroup;
 			java.util.Arrays.fill(memoGroup, null);
@@ -235,20 +239,14 @@ public abstract class LevelRendererMixin {
 
 							lastTransparentGroupHash = combinedHash;
 						} else {
-							int mb = li * MEMO;
-							for (int m = mb; m < mb + MEMO; m++) {
-								if (memoKey[m] == combinedHash && memoGroup[m] != null) {
-									drawGroup = memoGroup[m];
-									break;
-								}
-							}
-							if (drawGroup == null) {
+							int fs = zenith$slot(combinedHash);
+							if (memoGroup[fs] != null && memoKey[fs] == combinedHash) {
+								drawGroup = memoGroup[fs];
+							} else {
 								drawGroup = drawGroupCache.get(combinedHash);
 								if (drawGroup != null) {
-									int slot = mb + this.zenith$memoNext[li];
-									this.zenith$memoNext[li] = (this.zenith$memoNext[li] + 1) % MEMO;
-									memoKey[slot] = combinedHash;
-									memoGroup[slot] = drawGroup;
+									memoKey[fs] = combinedHash;
+									memoGroup[fs] = drawGroup;
 								}
 							}
 						}
@@ -256,15 +254,9 @@ public abstract class LevelRendererMixin {
 						if (drawGroup == null) {
 							drawGroup = new LevelRenderer.ChunkDrawGroup(vertexBuffer.slice(), indexBuffer != null ? indexBuffer.slice() : null, itype[k], this.zenith$drawList(n));
 							drawGroupCache.put(combinedHash, drawGroup);
-							for (int m = 0; m < memoGroup.length; m++) {
-								if (memoGroup[m] != null && memoKey[m] == combinedHash) memoGroup[m] = drawGroup;
-							}
-							if (!(layer.translucent() && respectTranslucentOrder)) {
-								int slot = li * MEMO + this.zenith$memoNext[li];
-								this.zenith$memoNext[li] = (this.zenith$memoNext[li] + 1) % MEMO;
-								memoKey[slot] = combinedHash;
-								memoGroup[slot] = drawGroup;
-							}
+							int ps = zenith$slot(combinedHash);
+							memoKey[ps] = combinedHash;
+							memoGroup[ps] = drawGroup;
 							drawGroups.get(layer).add(drawGroup);
 						}
 

@@ -54,6 +54,7 @@
 		"render.pipeline_cache.VulkanDeviceMixin",
 		"render.pipeline_cache.VulkanRenderPipelineMixin",
 		"render.precise_frame_limiter.FramerateLimiterMixin",
+		"render.section_copy.SectionCopyMixin",
 		"render.section_draws.CompiledSectionMeshCacheMixin",
 		"render.section_draws.LevelRendererMixin",
 		"render.section_draws.SectionRenderDispatcherSliceMixin",

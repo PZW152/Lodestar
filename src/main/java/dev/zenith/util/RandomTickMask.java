@@ -14,5 +14,8 @@ public interface RandomTickMask {
 
 	interface Section {
 		void zenith$setTickOwner(RandomTickMask owner, int index);
+
+		/** 4096 bits, index y << 8 | z << 4 | x: block or fluid at that position random-ticks. Built on first use, then kept current. */
+		long[] zenith$tickBits();
 	}
 }
