@@ -77,15 +77,18 @@ public abstract class ServerLevelMixin {
 					// reads the state and does nothing with it
 					long[] bits = useMask ? ((RandomTickMask.Section) section).zenith$tickBits() : null;
 					for (int i = 0; i < tickSpeed; i++) {
-						BlockPos pos = self.getBlockRandomPos(minX, minYInSection, minZ, 15);
+						// Level.getBlockRandomPos inlined: same LCG step, but the BlockPos is only built for a position
+						// that will actually be ticked (it was 370 MB of garbage per 4,000 frames of flight)
+						self.randValue = self.randValue * 3 + 1013904223;
+						int val = self.randValue >> 2;
 						profiler.push("randomTick");
-						int lx = pos.getX() - minX, ly = pos.getY() - minYInSection, lz = pos.getZ() - minZ;
+						int lx = val & 15, ly = val >> 16 & 15, lz = val >> 8 & 15;
 						if (bits != null) {
 							int bit = ly << 8 | lz << 4 | lx;
 							boolean set = (bits[bit >> 6] & 1L << bit) != 0L;
 							if (dev.zenith.util.Verify.ENABLED) {
 								BlockState actual = section.getBlockState(lx, ly, lz);
-								dev.zenith.util.Verify.check("world.random_tick_bits", set == (actual.isRandomlyTicking() || actual.getFluidState().isRandomlyTicking()), () -> actual + " at " + pos);
+								dev.zenith.util.Verify.check("world.random_tick_bits", set == (actual.isRandomlyTicking() || actual.getFluidState().isRandomlyTicking()), () -> actual + " at " + (minX + lx) + "," + (minYInSection + ly) + "," + (minZ + lz));
 							}
 							if (!set) {
 								profiler.pop();
@@ -93,6 +96,7 @@ public abstract class ServerLevelMixin {
 							}
 						}
 						BlockState blockState = section.getBlockState(lx, ly, lz);
+						BlockPos pos = new BlockPos(minX + lx, minYInSection + ly, minZ + lz);
 						if (blockState.isRandomlyTicking()) {
 							blockState.randomTick(self, pos, random);
 						}
