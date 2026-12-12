@@ -71,6 +71,8 @@
 		"world.incremental_autosave.MinecraftServerAutosaveMixin",
 		"world.load_counter.ChunkLoadCounterMixin",
 		"world.palette_no_lock.PalettedContainerMixin",
+		"world.palette_pack.LevelChunkSectionCountMixin",
+		"world.palette_pack.PalettedContainerPackMixin",
 		"world.parallel_features.ChunkStatusTasksMixin",
 		"world.player_loading.DistanceManagerMixin",
 		"world.random_tick.LevelChunkMixin",

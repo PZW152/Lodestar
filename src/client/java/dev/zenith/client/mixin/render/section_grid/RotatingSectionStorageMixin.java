@@ -31,6 +31,18 @@ public abstract class RotatingSectionStorageMixin<T extends RotatingSectionStora
 	@Unique private Object[] zenith$values;
 	@Unique private int zenith$cx = Integer.MIN_VALUE;
 	@Unique private int zenith$cz = Integer.MIN_VALUE;
+	/** floorMod(centre - radius, size) on each axis: the visible range is exactly one grid wide, so a coordinate's
+	 * slot is this base plus its offset from the low edge, wrapped once (no division). */
+	@Unique private int zenith$baseX;
+	@Unique private int zenith$baseZ;
+
+	@Unique
+	private void zenith$setCentre() {
+		this.zenith$cx = this.centerSectionPos.x();
+		this.zenith$cz = this.centerSectionPos.z();
+		this.zenith$baseX = Math.floorMod(this.zenith$cx - this.radius, this.sectionGridSizeXZ);
+		this.zenith$baseZ = Math.floorMod(this.zenith$cz - this.radius, this.sectionGridSizeXZ);
+	}
 
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void zenith$flatten(CallbackInfo ci) {
@@ -38,14 +50,12 @@ public abstract class RotatingSectionStorageMixin<T extends RotatingSectionStora
 		int i = 0;
 		for (Object value : (RotatingSectionStorage<?>) (Object) this) values[i++] = value;
 		this.zenith$values = values;
-		this.zenith$cx = this.centerSectionPos.x();
-		this.zenith$cz = this.centerSectionPos.z();
+		this.zenith$setCentre();
 	}
 
 	@Inject(method = "repositionCenter", at = @At("RETURN"))
 	private void zenith$recenter(SectionPos newCenter, CallbackInfoReturnable<Boolean> cir) {
-		this.zenith$cx = this.centerSectionPos.x();
-		this.zenith$cz = this.centerSectionPos.z();
+		this.zenith$setCentre();
 	}
 
 	/**
@@ -62,8 +72,15 @@ public abstract class RotatingSectionStorageMixin<T extends RotatingSectionStora
 		int cz = this.zenith$cz;
 		if (sectionZ < cz - r || sectionZ > cz + r) return null;
 		int size = this.sectionGridSizeXZ;
-		int x = Math.floorMod(sectionX, size);
-		int z = Math.floorMod(sectionZ, size);
+		int x = this.zenith$baseX + (sectionX - (cx - r));
+		if (x >= size) x -= size;
+		int z = this.zenith$baseZ + (sectionZ - (cz - r));
+		if (z >= size) z -= size;
+		if (dev.zenith.util.Verify.ENABLED) {
+			int fx = x, fz = z;
+			dev.zenith.util.Verify.check("render.section_grid", fx == Math.floorMod(sectionX, size) && fz == Math.floorMod(sectionZ, size),
+				() -> sectionX + "," + sectionZ + " -> " + fx + "," + fz);
+		}
 		return (T) this.zenith$values[(z * this.sectionGridSizeY + (sectionY - this.minY)) * size + x];
 	}
 }
