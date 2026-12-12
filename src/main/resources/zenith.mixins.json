@@ -76,7 +76,10 @@
 		"world.random_tick.LevelChunkMixin",
 		"world.random_tick.LevelChunkSectionMixin",
 		"world.random_tick.ServerLevelMixin",
-		"world.region_format.RegionFileStorageMixin"
+		"world.region_format.RegionFileStorageMixin",
+		"world.ticking_chunks.ChunkMapMixin",
+		"world.ticking_chunks.DistanceManagerMixin",
+		"world.ticking_chunks.SimulationChunkTrackerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

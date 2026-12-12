@@ -16,33 +16,28 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Mesh building reads every block of a section and its neighbours many times (face culling, ambient occlusion, fluid
  * heights): each read unpacked the palette index from the bit storage and looked it up in the palette. The copied
- * section is immutable, so it is unpacked once into a flat array on first read and every later read is an array load.
- * The copy is shared by the compile tasks of up to 27 sections on several threads: the array is filled completely
- * before it is published through a volatile field, and a thread that races the first one just fills its own.
+ * section is immutable, so each position is decoded at most once and remembered in a flat array; neighbour copies,
+ * which are only read along the shared border, decode only those blocks. The copy is shared by the compile tasks of
+ * up to 27 sections on several threads: a slot is either empty or holds the (immutable, long-published) block state
+ * for that position, so a racing thread at worst decodes the same state again.
  */
 @Mixin(SectionCopy.class)
 public abstract class SectionCopyMixin {
 	@Shadow @Final private @Nullable PalettedContainer<BlockState> section;
 	@Shadow @Final private LevelHeightAccessor levelHeightAccessor;
 
-	@Unique private volatile BlockState[] zenith$flat;
+	@Unique private BlockState[] zenith$flat;
 
-	@Unique
-	private BlockState[] zenith$unpack(PalettedContainer<BlockState> states) {
-		BlockState[] flat = new BlockState[4096];
-		for (int y = 0; y < 16; y++) {
-			for (int z = 0; z < 16; z++) {
-				for (int x = 0; x < 16; x++) {
-					flat[y << 8 | z << 4 | x] = states.get(x, y, z);
-				}
-			}
-		}
-		this.zenith$flat = flat;
-		return flat;
+	@Inject(method = "<init>", at = @At("TAIL"))
+	private void zenith$allocate(CallbackInfo ci) {
+		if (this.section != null) this.zenith$flat = new BlockState[4096];
 	}
 
 	/**
@@ -61,8 +56,13 @@ public abstract class SectionCopyMixin {
 
 		try {
 			BlockState[] flat = this.zenith$flat;
-			if (flat == null) flat = this.zenith$unpack(states);
-			return flat[(y & 15) << 8 | (z & 15) << 4 | (x & 15)];
+			int i = (y & 15) << 8 | (z & 15) << 4 | (x & 15);
+			BlockState state = flat[i];
+			if (state == null) {
+				state = states.get(x & 15, y & 15, z & 15);
+				flat[i] = state;
+			}
+			return state;
 		} catch (Throwable t) {
 			CrashReport report = CrashReport.forThrowable(t, "Getting block state");
 			CrashReportCategory category = report.addCategory("Block being got");
