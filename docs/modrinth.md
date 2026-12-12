@@ -38,15 +38,15 @@ Against the full performance set of Fabulously Optimized (measured 2026-12-12): 
 - **Bug fixes:** 20+ Mojira bugs, including MC-206922 (lightning burning the drops it just created), MC-93018 (wolves that fall in love but can never breed), MC-46766, MC-176559, MC-143474, MC-88371 and more. Telemetry is turned off.
 - **Vanilla-style extras:** dynamic lights from held and dropped light sources and burning mobs, a zoom key, saturation shown on the hunger bar, food values, durability readouts and warnings, horse stats, compass and clock readouts, death coordinates, hunger and XP bars while riding, fast leaf decay, and a 1,000-line chat history.
 
+## Compatibility
+
+Tested on 2026-12-12 with Sodium 0.9.4, Lithium 0.27.0, ImmediatelyFast, FerriteCore, Entity Culling, More Culling, Better Block Entities, Debugify and Ixeris, each alone and all together (65 mods): every combination starts with no mixin failures. With Lithium installed, Lodestar turns off its 5 overlapping server features automatically (random ticks, entity lookup, brain AI, behavior groups, path types) and Lithium handles them; everything else stacks. With Sodium, Lodestar's terrain rendering features are simply unused. Crash reports include a `Lodestar:` line with the version and any disabled features.
+
 Full feature list, every config key, measurements and verification counts: [GitHub README](https://github.com/PZW152/Lodestar#readme) (Traditional Chinese).
 
 Formerly named **Zenith**. Upgrading from Zenith keeps your settings and worlds as they are (worlds already in `.zr` keep that format).
 
 ---
-
-## Compatibility
-
-Tested on 2026-12-12 with Sodium 0.9.4, Lithium 0.27.0, ImmediatelyFast, FerriteCore, Entity Culling, More Culling, Better Block Entities, Debugify and Ixeris, each alone and all together (65 mods): every combination starts with no mixin failures. With Lithium installed, Lodestar turns off its 5 overlapping server features automatically (random ticks, entity lookup, brain AI, behavior groups, path types) and Lithium handles them; everything else stacks. With Sodium, Lodestar's terrain rendering features are simply unused. Crash reports include a `Lodestar:` line with the version and any disabled features.
 
 ## 繁體中文
 
