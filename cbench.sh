@@ -46,6 +46,7 @@ textureFiltering:2
 weatherRadius:10
 OPT
 fi
+[ -n "$MCLANG" ] && echo "lang:$MCLANG" >> "$R/options.txt"
 [ "${VSYNC:-false}" = true ] && sed -i 's/^enableVsync:false/enableVsync:true/' "$R/options.txt"
 ./gradlew --no-daemon -q runBenchClient "$@" > "cbench-$label.log" 2>&1 || true
 grep "\[CBENCH\]" "cbench-$label.log" | sed "s/^/[$label] /" || tail -40 "cbench-$label.log"

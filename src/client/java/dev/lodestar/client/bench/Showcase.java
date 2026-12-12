@@ -87,7 +87,11 @@ public final class Showcase {
 		if (ticks == 300) shot(mc, "durability warning above the hotbar");
 		if (ticks == 305) server.execute(() -> command(server, "kill @a"));
 		if (ticks == 330) shot(mc, "death screen with the death position");
-		return ticks >= 340;
+		if (ticks == 335) mc.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options));
+		if (ticks == 345) shot(mc, "options screen with the Lodestar button");
+		if (ticks == 350) mc.gui.setScreen(new dev.lodestar.client.gui.LodestarScreen(null));
+		if (ticks == 360) shot(mc, "Lodestar settings screen");
+		return ticks >= 370;
 	}
 
 	private static void shot(Minecraft mc, String what) {

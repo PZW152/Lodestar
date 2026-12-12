@@ -1,0 +1,12 @@
+client.render.dynamic_lights client.input.zoom client.gui.food_info client.gui.mount_hud client.gui.held_info client.gui.mount_stats client.gui.durability_tooltip client.gui.durability_warning client.gui.death_location client.gui.ping_numbers client.gui.chat_history world.fast_leaf_decay
+client.input.ime client.input.mouse_coalesce client.render.precise_frame_limiter client.render.background_fps client.render.dxgi_latency client.render.dxgi_blit_targets client.render.pipeline_cache client.render.gpu_poll
+client.render.section_draws client.render.section_scan client.render.uber_lookup client.render.section_grid client.render.gpu_upload
+client.render.biome_blend client.render.section_copy client.render.ao_cache client.render.fluid_faces
+client.render.entity_culling client.render.particle_extract client.render.feature_groups client.render.quad_scratch
+client.gui.strata
+client.world.fast_quit client.network.chunk_rate client.network.fast_ip_ping
+world.random_tick world.ticking_chunks world.explosions world.chunk_access world.entity_lookup world.palette_no_lock
+entity.collisions entity.collision_skip entity.collision_shape entity.in_wall shapes.cube_coords
+ai.brain ai.gate_behavior ai.pathtype ai.path_neighbors ai.path_region ai.poi ai.remove_block_goal
+world.parallel_features world.player_loading world.load_counter world.forceload_parallel world.chunk_io world.incremental_autosave world.region_format world.palette_pack nbt.bulk_arrays network.varint
+bugfix client.bugfix.mining client.bugfix.respawn_hotbar client.bugfix.spectator_overlays client.bugfix.telemetry

@@ -19,7 +19,7 @@ public final class PathTypes {
 	}
 
 	public static PathType of(BlockState state) {
-		PathTypeHolder holder = (PathTypeHolder) state;
+		if (!(state instanceof PathTypeHolder holder)) return compute(state); // ai.pathtype off: no per-state slot
 		int packed = holder.lodestar$getPackedPathType();
 		int gen = TagGeneration.get() & 0xFFFFFF;
 		if (packed != 0 && (packed >>> 8) == gen) {

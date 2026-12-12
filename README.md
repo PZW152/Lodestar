@@ -17,6 +17,7 @@ Lodestar 從遊戲的每一層下手：伺服器每刻的計算、區塊生成�
 
 - [安裝與移除](#安裝與移除)
 - [成效摘要](#成效摘要)
+- [相容性](#相容性)
 - [如何保證與原版一致](#如何保證與原版一致)
 - [功能](#功能)
 - [錯誤修復](#錯誤修復)
@@ -27,15 +28,15 @@ Lodestar 從遊戲的每一層下手：伺服器每刻的計算、區塊生成�
 
 1. 安裝 Minecraft 26.4 的 [Fabric Loader](https://fabricmc.net/use/)。
 2. 從 [Releases](https://github.com/PZW152/Lodestar/releases) 下載最新的 `lodestar-<版本>.jar`，放進 `.minecraft/mods`。
-3. 第一次啟動後會產生 `config/lodestar.properties`，列出每一項功能；把某一項改成 `false` 就能單獨關閉。
+3. 遊戲內「選項」→「**Lodestar...**」列出全部 70 項功能，滑鼠移到按鈕上會顯示說明；變更在重新啟動遊戲後生效。也可以直接編輯 `config/lodestar.properties`（`鍵=false` 關閉）。
+
+![Lodestar 設定畫面：分組列出每項功能的開關，滑鼠移上去顯示說明、預設值與設定鍵](docs/showcase-v1.0.png)
 
 > [!IMPORTANT]
-> **移除 Lodestar 之前要先轉回原版存檔格式。** Lodestar 用自己的區域檔格式（`.zr`）儲存區塊，原版讀不懂。移除前把 `config/lodestar.properties` 的 `world.region_format` 改成 `false`，用 Lodestar 開一次世界，所有 `.zr` 會自動轉回原版的 `.mca`，之後才能拿掉模組。直接移除的話，原版會把這些區塊當成不存在而重新生成地形。
->
-> 反方向不用處理：舊世界第一次用 Lodestar 開啟時會自動轉成新格式。
+> **精簡存檔格式（`world.region_format`）預設關閉，開啟前請先看這段。** 開啟後區塊改存成 Lodestar 自己的 `.zr` 格式，存檔小 34%，但原版讀不懂。之後要移除 Lodestar，必須先把這項關掉、用 Lodestar 把每個世界開一次，`.zr` 會自動轉回原版的 `.mca`；直接移除的話，原版會把這些區塊當成不存在而重新生成地形，蓋掉原本的建築。開啟時，舊世界第一次開啟會自動轉成新格式。
 
 > [!NOTE]
-> **v0.20.0 起由 Zenith 改名為 Lodestar。** 從舊版升級時直接換掉 jar 即可：`config/zenith.properties` 的設定會自動沿用並另存成 `lodestar.properties`，`.zr` 存檔格式不變。只有縮放鍵若改過按鍵，需要在「控制」裡重新設定一次。
+> **v0.20.0 起由 Zenith 改名為 Lodestar。** 從舊版升級時直接換掉 jar 即可：`config/zenith.properties` 的設定會自動沿用並另存成 `lodestar.properties`，已經在用 `.zr` 格式的世界照常讀寫（舊設定檔裡 `world.region_format=true` 會保留）。只有縮放鍵若改過按鍵，需要在「控制」裡重新設定一次。
 
 ## 成效摘要
 
@@ -52,7 +53,7 @@ Lodestar 從遊戲的每一層下手：伺服器每刻的計算、區塊生成�
 | 開啟有 7,056 個強制載入區塊的世界 | 194 s | **1.7 s** | v0.8.1 |
 | 自動存檔卡住伺服器 | 356～740 ms | 40～55 ms（**−90%**） | v0.6 |
 | 完整存檔直到寫入硬碟 | 6.2～10.2 s | 1.3～1.4 s（**快 5～7 倍**） | v0.6 |
-| 存檔大小 | 75.5 MB | 50.1 MB（**−34%**） | v0.7 |
+| 存檔大小（開啟 `world.region_format`） | 75.5 MB | 50.1 MB（**−34%**） | v0.7 |
 | 「儲存並離開」卡住畫面 | 2,679 ms | 5 ms | v0.4 |
 
 ### 用戶端：畫質全開
@@ -64,24 +65,46 @@ Lodestar 從遊戲的每一層下手：伺服器每刻的計算、區塊生成�
 | 平均 FPS（1% low），3 組 | 59～327（29～111） | 113～153（29.4～29.5） | 336～479（122～157）（v0.6） |
 | 10,000 幀中超過 33 ms 的幀 | 7～2,677 | 809～1,288 | **4～9** |
 | 目前版本，6,000 幀 | | | **564（175）**，p99 幀時間 5.7 ms，最差幀 13.8 ms（v0.18） |
+| 2026-12-12 重測，6,000 幀 | 431（130），p99 7.7 ms | 376（154），p99 6.5 ms | 430（143），p99 7.0 ms（v0.20） |
 
-原版與 FO 常常卡在 30 FPS（1% low 正好 29.5），原因是原版幀率限制器的休眠在 Windows 計時器精度下會睡過頭，Lodestar 修掉了（見 `client.render.precise_frame_limiter`）。同一版本連跑幾次，平均 FPS 會差到 ±15%，比較時以 1% low 與 p99 為準。
+原版與 FO 常常卡在 30 FPS（1% low 正好 29.5），沒卡住時平均 FPS 與 Lodestar 相近（見 2026-12-12 重測），差別在卡頓次數與 1% low，原因是原版幀率限制器的休眠在 Windows 計時器精度下會睡過頭，Lodestar 修掉了（見 `client.render.precise_frame_limiter`）。同一版本連跑幾次，平均 FPS 會差到 ±15%，比較時以 1% low 與 p99 為準。
 
 ### 與 Fabulously Optimized 的正面對比
 
-¹ 對手是 Fabulously Optimized 26.4 整合包的全部效能模組：Sodium、Lithium、Entity Culling、ImmediatelyFast、FerriteCore、Better Block Entities、More Culling、Debugify、Ixeris。伺服器對手為 Lithium＋FerriteCore。量測於 2026-12-11（Lodestar v0.5），各 2 組交錯執行。
+¹ 對手是 Fabulously Optimized 26.4 整合包的全部效能模組：Sodium、Lithium、Entity Culling、ImmediatelyFast、FerriteCore、Better Block Entities、More Culling、Debugify、Ixeris。伺服器對手為 Lithium。量測於 2026-12-12（Lodestar v0.20，與 1.0 相同的最佳化），原版、FO、Lodestar 各 2 組交錯執行，表中為兩組平均。
 
-| 情境（視野 24） | 原版 | FO | Lodestar | Lodestar 對 FO |
-|---|---|---|---|---|
-| 一般畫面，平均 FPS（1% low） | 1,016（433） | 1,166（588） | 1,056（485） | **輸 9%** |
-| 封閉石室、牆外 300 隻生物 | 673（300） | 1,108（499） | 927（371） | **輸 16%** |
-| F3 除錯畫面 | 775（350） | 801（417） | 868（409） | 贏 8% |
-| 聊天框開啟 | 841（361） | 950（483） | 912（428） | 輸 4% |
-| 伺服器平均 MSPT | 13.42 ms | 7.95 ms | 7.53 ms | 持平（誤差範圍內） |
-| GC 後的堆積記憶體 | 722 MB | 734 MB | 664 MB | 少 70 MB |
-| 進入世界耗時 | 11.0～14.0 s | 15.0～17.7 s | 12.5～13.8 s | 快約 2.5 s |
+| 情境（視野 24） | 原版 | FO | Lodestar |
+|---|---|---|---|
+| 一般畫面，平均 FPS（1% low） | 1,177（471） | **1,263（622）** | 1,127（476） |
+| 封閉石室、牆外 300 隻生物 | 802（347） | 一組 1,202（546），另一組卡在 35（29） | 891（341） |
+| F3 除錯畫面 | 871（373） | 兩組都卡在 59～159（29.5） | 841（378） |
+| 聊天框開啟 | 978（410） | **1,023（536）** | 891（406） |
+| 畫質全開飛行 6,000 幀，平均 FPS（1% low）／p99 | 431（130）／7.7 ms | 376（154）／6.5 ms | 430（143）／7.0 ms |
+| 伺服器平均 MSPT | 11.59 ms | **6.38 ms**（Lithium） | 7.76 ms（**−33%**） |
+| GC 後的堆積記憶體 | 632 MB | 677 MB | **605 MB** |
+| 從啟動到進入世界 | 26.1～29.5 s | 30.5～33.6 s | **12.1～14.4 s** |
+
+老實說：靜態畫面在 1,000 FPS 以上時，Lodestar 與原版在誤差範圍內（同一設定連跑兩次就差到 ±15%），Sodium 的渲染器在這類畫面比較快；但 FO 組合有一半的情境會卡在 30 FPS（1% low 正好 29.5）。伺服器每刻 Lithium 比 Lodestar 快約 18%。Lodestar 的長處在進入世界快一倍、記憶體最少、存讀檔與區塊生成（上表「伺服器與世界」），而且[可以和 Lithium、Sodium 一起裝](#相容性)。
 
 不美化地說：當時伺服器、記憶體與載入時間已追平或勝出，畫質全開的飛行大幅領先；但低畫質的一般畫面與大量實體場景仍輸給 Sodium。Sodium 整個換掉了原版的地形繪製器，Lodestar 則保留原版繪製流程、把它的每一段改快或分給多核心。v0.5 之後的改動（包括 v0.11 起把地形繪製清單分給多核心）還沒有重跑這組對比。
+
+## 相容性
+
+2026-12-12 實際載入測試（Lodestar 加上該模組，進入有 600 隻生物的測試世界並跑完基準），全部正常啟動，沒有任何 Mixin 套用失敗：
+
+| 模組 | 結果 |
+|---|---|
+| Sodium 0.9.4 | ✅ |
+| Lithium 0.27.0 | ✅ Lodestar 自動讓出 5 項重疊功能（見下） |
+| ImmediatelyFast 1.18.0、FerriteCore 9.0.0、Entity Culling 1.12.3、More Culling 1.10.0-beta.1 | ✅ |
+| Better Block Entities 1.4.1、Debugify 26.4.0.0、Ixeris 4.7.0 | ✅ |
+| 以上 9 個加 Fabric API、Cloth Config 同時安裝（共 65 個模組） | ✅ |
+
+**和 Lithium 一起裝時**，`world.random_tick`、`world.entity_lookup`、`ai.brain`、`ai.gate_behavior`、`ai.pathtype` 會自動關閉，改由 Lithium 負責（兩邊改的是同一段原版程式碼）。設定畫面裡這幾項會顯示為停用並說明原因，當機報告也會列出。其餘功能照常運作，兩者疊加：伺服器端 Lithium 的實體與方塊每刻最佳化，加上 Lodestar 的存讀檔、區塊生成、爆炸、自動存檔與用戶端功能。
+
+**和 Sodium 一起裝時**，Sodium 取代了原版的地形渲染器，Lodestar 的「地形繪製」「地形網格建構」兩組功能不會再被呼叫（不衝突，只是沒有作用）；其他功能照常。
+
+遇到問題請附上當機報告開 [issue](https://github.com/PZW152/Lodestar/issues)：報告裡的 `Lodestar:` 一行會列出版本與被關閉的功能。
 
 ## 如何保證與原版一致
 
@@ -235,7 +258,7 @@ Lodestar 從遊戲的每一層下手：伺服器每刻的計算、區塊生成�
 | `world.forceload_parallel` | `/forceload add` 先放下所有票證再一起等待，不再一個一個同步生成。 |
 | `world.chunk_io` | **存檔加速**。區塊的壓縮移到其他核心預先做（輸出逐位元組相同），同步寫入改成每批次落盤一次並保持當機安全的順序，壓縮器與緩衝區都重複使用。完整存檔快 5～7 倍。 |
 | `world.incremental_autosave` | 每 5 分鐘的自動存檔不再在一刻內存完所有區塊，改成在之後每刻有餘裕時分批存（60 秒內一定存完）。卡頓 −90%。 |
-| `world.region_format` | **新區域檔格式 `.zr`**，存檔小 34%，詳見下方。 |
+| `world.region_format` | **新區域檔格式 `.zr`（預設關閉）**，存檔小 34%；移除模組前必須先關閉並轉回，詳見上方安裝說明與下方格式說明。 |
 | `world.palette_pack` | 存檔時重新打包調色盤、讀檔時統計方塊數量，原版每格查一次雜湊表，改用陣列；暫存陣列每條執行緒重複使用。輸出逐位相同。 |
 | `nbt.bulk_arrays` | NBT 的長整數與整數陣列（區塊資料的大宗）以 8 KB 為單位批次轉換位元組序，位元組完全相同。 |
 | `network.varint` | 封包 VarInt 的長度計算與寫入改用位元運算。 |
@@ -310,7 +333,9 @@ JVM 本身的設定模組改不了，要在啟動器的 JVM 參數欄設定。�
 MAX=true ./cbench.sh z -Pfly=1.0 -Pframes=6000    # 畫質全開，以 20 格／秒向新區域飛行
 ./cbench.sh z -Pgui=chat                          # 用戶端（none／chat／f3／creative／inventory／tnt）
 ./cbench.sh v -Pverify -Pgui=f3                   # 用戶端逐次比對
-./cbench.sh show -Pshowcase                       # 夜晚場景截圖
+./cbench.sh show -Pshowcase                       # 功能截圖（MCLANG=zh_tw 改用繁體中文介面）
+./conflicts.sh                                    # 與 ../zenith-opponents/fo-perf 的每個模組逐一並裝測試
+./yield.sh path/to/mod.jar                        # 找出與某模組衝突的功能（每輪關掉報錯的那項再跑）
 ```
 
 任何指令加上 `-Pjfr=路徑` 會同時錄製 JFR，可用 `python tools/jfrtop.py 檔案.jfr "Server thread"` 查看熱點；`-PjvmExtra=` 可傳入 JVM 參數做實驗。新增或刪除 Mixin 後執行 `python tools/genmixins.py` 重新產生設定檔。
