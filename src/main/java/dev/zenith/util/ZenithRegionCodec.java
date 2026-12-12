@@ -57,6 +57,10 @@ public final class ZenithRegionCodec {
 	private ZenithRegionCodec() {
 	}
 
+	private static final ThreadLocal<Out> OUT = ThreadLocal.withInitial(Out::new);
+	/** Compression scratch; the record is copied out at its exact length. */
+	private static final ThreadLocal<byte[]> DST = ThreadLocal.withInitial(() -> new byte[65536]);
+
 	private static final class Out extends ByteArrayOutputStream {
 		Out() {
 			super(32768);
@@ -69,10 +73,12 @@ public final class ZenithRegionCodec {
 
 	/** @return the record for this chunk tag (codec byte + compressed NBT) */
 	public static byte[] encode(CompoundTag tag) throws IOException {
-		Out raw = new Out();
-		try (DataOutputStream out = new DataOutputStream(raw)) {
-			NbtIo.write(tag, out);
-		}
+		// one growing serialisation buffer per encoder thread instead of a fresh 32 KB+ one per chunk
+		Out raw = OUT.get();
+		raw.reset();
+		DataOutputStream out = new DataOutputStream(raw);
+		NbtIo.write(tag, out);
+		out.flush();
 		byte[] record = encodeRaw(raw.buf(), raw.size());
 		if (Verify.ENABLED) {
 			CompoundTag back = NbtIo.read(decode(record));
@@ -84,8 +90,13 @@ public final class ZenithRegionCodec {
 	/** @return the record for uncompressed NBT bytes (used when migrating .mca chunks) */
 	public static byte[] encodeRaw(byte[] nbt, int length) {
 		ZstdCompressCtx ctx = CCTX.get();
-		byte[] dst = new byte[(int) Zstd.compressBound(length) + 1];
-		int n = ctx.compressByteArray(dst, 1, dst.length - 1, nbt, 0, length);
+		int bound = (int) Zstd.compressBound(length) + 1;
+		byte[] dst = DST.get();
+		if (dst.length < bound) {
+			dst = new byte[bound];
+			DST.set(dst);
+		}
+		int n = ctx.compressByteArray(dst, 1, bound - 1, nbt, 0, length);
 		dst[0] = ZSTD_DICT_V1;
 		return java.util.Arrays.copyOf(dst, n + 1);
 	}

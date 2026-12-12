@@ -142,8 +142,13 @@ public final class ZenithRegionFile implements RegionBatch.Member, AutoCloseable
 		this.commit();
 	}
 
+	/** Reused for every header write (always from a synchronized method, written out before it is filled again). */
+	private ByteBuffer headerBuffer;
+
 	private ByteBuffer header() {
-		ByteBuffer header = ByteBuffer.allocate(HEADER_BYTES);
+		ByteBuffer header = this.headerBuffer;
+		if (header == null) this.headerBuffer = header = ByteBuffer.allocate(HEADER_BYTES);
+		header.clear();
 		header.putLong(MAGIC).putInt(VERSION).putInt(0);
 		for (int i = 0; i < 1024; i++) header.putLong(this.offsets[i]).putInt(this.lengths[i]).putInt(this.timestamps[i]);
 		return header.flip();
